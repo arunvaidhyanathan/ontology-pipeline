@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Why an ontology pipeline: RAG vs knowledge graph vs ontology</title>
+<title>Why an ontology pipeline: RAG, knowledge graph, ontology, and the build-vs-buy case</title>
 <style>
 /* Self-contained: no web fonts, no scripts from elsewhere. Every number comes from SQL run on the
    ingested Enron case (mailboxes lay-k, skilling-j, lavorato-j, delainey-d; 9,986 unique messages) on 30 Nov 2026. */
@@ -99,6 +99,20 @@ td .small{display:block;margin-top:2px}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px}
 .state{font-size:13px;font-weight:650;color:var(--soft)}
 footer{font-size:14px;color:var(--soft)}
+
+/* page nav, vendor table, calculator */
+.pagenav{display:flex;gap:4px;overflow-x:auto;padding:8px max(5vw,16px);background:var(--surface);border-block:1px solid var(--line);scroll-target-group:auto}
+.pagenav a{flex:none;text-decoration:none;font-size:14px;font-weight:600;padding:10px 12px;min-height:44px;display:flex;align-items:center;border-bottom:3px solid transparent}
+.pagenav a:is(:target-current,.target-current){border-bottom-color:var(--mark)}
+@media(hover:hover) and (pointer:fine){.pagenav a:hover{background:var(--board)}}
+@media(min-width:900px){.pagenav{position:sticky;top:0;z-index:5}html{scroll-padding-top:72px}}
+section[tabindex]:focus{outline:none}
+.calc{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;align-items:end}
+.calc label{display:grid;gap:4px;font-size:14px;font-weight:600}
+.calc input{font:inherit;font-size:16px;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit}
+.calc input:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.calc-out{display:grid;gap:6px;font-size:17px}.calc-out output{display:block}
+.calc-out b{font-variant-numeric:tabular-nums}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 @media print{.tablist{display:none}.panels>[role=tabpanel]{display:block!important;grid-area:auto;break-inside:avoid;margin-bottom:24px}.board{background:none}}
 </style>
@@ -133,8 +147,9 @@ footer{font-size:14px;color:var(--soft)}
   </div>
 </header>
 
+<nav class="pagenav" aria-label="On this page"><a href="#examples">Worked examples</a><a href="#matrix-s">Capabilities</a><a href="#industry">Who uses ontologies</a><a href="#palantir">Palantir pattern</a><a href="#vendors">vs Relativity and Nuix</a><a href="#demo">Demo script</a><a href="#limits">Costs and limits</a></nav>
 <main>
-<section class="band" aria-labelledby="ex-h">
+<section class="band" id="examples" aria-labelledby="ex-h" tabindex="-1">
   <div class="wrap">
     <h2 id="ex-h">Same question, three engines</h2>
     <p>Each tab asks one question a reviewer or investigator would really ask. The columns show what each approach gives back on this corpus, and why. The last tab is where plain RAG wins, because a fair comparison has to include one.</p>
@@ -317,7 +332,7 @@ footer{font-size:14px;color:var(--soft)}
   </div>
 </section>
 
-<section class="band board" aria-labelledby="mx-h">
+<section class="band board" id="matrix-s" aria-labelledby="mx-h" tabindex="-1">
   <div class="wrap">
     <h2 id="mx-h">What each approach can and cannot do</h2>
     <div class="table-wrap" tabindex="0" role="region" aria-labelledby="mx-cap">
@@ -328,7 +343,87 @@ footer{font-size:14px;color:var(--soft)}
   </div>
 </section>
 
-<section class="band" aria-labelledby="demo-h">
+<section class="band" id="industry" aria-labelledby="ind-h" tabindex="-1">
+  <div class="wrap">
+    <h2 id="ind-h">Who runs on an ontology</h2>
+    <p>The largest data platforms have converged on the same idea: a typed model of the business that both people and AI work through. Palantir built its products around one; Microsoft added one to Fabric in 2025; banks have their own industry ontology.</p>
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="ind-cap">
+      <table><caption id="ind-cap">Ontologies in production, with what each one does</caption>
+        <thead><tr><th scope="col">Who</th><th scope="col">What they built</th><th scope="col">What it shows for us</th></tr></thead>
+        <tbody>
+          <tr><th scope="row"><a href="https://palantir.com/docs/foundry/ontology/core-concepts/">Palantir Foundry and AIP</a></th><td data-l="What they built">The Ontology maps data to object types, properties, link types and action types. Changes go through action types, each applied as one governed transaction. AI agents read and act through Ontology tools, executed within the user's permissions; Ontology MCP exposes the same to outside agents.</td><td data-l="For us">The closest model to ours. Same split: a semantic layer (what things are) and a kinetic layer (what may change, and how).</td></tr>
+          <tr><th scope="row"><a href="https://palantir.com/palantir-foundry/impact/finance">Palantir in banking</a></th><td data-l="What they built">Anti-financial-crime suites on Foundry: entity resolution, KYC, transaction monitoring, investigations. Société Générale deployed them in 2025 for international retail banking.</td><td data-l="For us">Proof that an ontology carries regulated investigations, not just analytics.</td></tr>
+          <tr><th scope="row"><a href="https://blog.fabric.microsoft.com/en-US/blog/from-data-platform-to-intelligence-platform-introducing-microsoft-fabric-iq/">Microsoft Fabric IQ</a></th><td data-l="What they built">An Ontology item, announced at Ignite 2025 and still in preview, that models entities, relations, rules and actions for AI agents over OneLake data.</td><td data-l="For us">The mainstream platforms now treat an ontology as the context layer for agents.</td></tr>
+          <tr><th scope="row"><a href="https://research.google/pubs/industry-scale-knowledge-graphs-lessons-and-challenges/">Google, Microsoft Bing, LinkedIn, eBay, Amazon</a></th><td data-l="What they built">Industry-scale knowledge graphs whose schemas are ontologies: search answers, the LinkedIn Economic Graph, product graphs.</td><td data-l="For us">Identity ("things, not strings") is the foundation, exactly the Skilling problem in tab 2.</td></tr>
+          <tr><th scope="row"><a href="https://edmcouncil.org/">EDM Council FIBO</a></th><td data-l="What they built">The Financial Industry Business Ontology, an OWL standard for financial terms and relationships, tested by banks including Wells Fargo and State Street.</td><td data-l="For us">A ready-made vocabulary for accounts, instruments and legal entities when matters involve financial data.</td></tr>
+          <tr><th scope="row"><a href="https://followthemoney.tech/">OCCRP and OpenSanctions FollowTheMoney</a></th><td data-l="What they built">An ontology of 60+ schemas (Person, Company, Ownership, Directorship, Payment) used for anti-corruption and sanctions data.</td><td data-l="For us">The import format for the ownership demo; relationships with dates and percentages as entities.</td></tr>
+        </tbody></table>
+    </div>
+  </div>
+</section>
+
+<section class="band board" id="palantir" aria-labelledby="pal-h" tabindex="-1">
+  <div class="wrap">
+    <h2 id="pal-h">The Palantir pattern, mapped to this POC</h2>
+    <p>The architecture note you shared is right on the main point: copy Palantir's pattern, not its licence. Its semantic and kinetic split matches Palantir's own documentation. Two corrections for our stack: our parser is the Rust mail-parser, not Apache Tika (Tika becomes relevant when PDFs and Office files arrive), and the claim of cell-level lineage in Palantir is not something we verified.</p>
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="pal-cap">
+      <table><caption id="pal-cap">Palantir concept, our equivalent, and what is still missing</caption>
+        <thead><tr><th scope="col">Palantir concept</th><th scope="col">Our equivalent</th><th scope="col">State</th><th scope="col">Next step</th></tr></thead>
+        <tbody id="palrows"></tbody></table>
+    </div>
+    <div class="grid2">
+      <div class="panel"><h3>Adopt</h3><ul style="margin:8px 0 0;padding-left:18px;display:grid;gap:6px">
+        <li>Person, EmailAddress and Alias as first-class objects, resolved to one canonical node with links back to source messages</li>
+        <li>No direct writes to review flags: every change is a named action with a permission check, a reason and an audit row</li>
+        <li>Agents get read tools plus proposal tools such as <code>proposePrivilegeTag(docId, reason)</code>, never raw UPDATE access</li></ul></div>
+      <div class="panel"><h3>Watch</h3><ul style="margin:8px 0 0;padding-left:18px;display:grid;gap:6px">
+        <li>Palantir's value is also its operations: hosting, security accreditation, support. Building the pattern does not build those</li>
+        <li>Per-object security (who may see which document) is not in the POC; today access is by role only</li>
+        <li>Neo4j Community has no clustering or fine-grained access control; production needs Enterprise or another graph store</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="vendors" aria-labelledby="ven-h" tabindex="-1">
+  <div class="wrap">
+    <h2 id="ven-h">Ontology pipeline vs Relativity vs Nuix</h2>
+    <p>Relativity and Nuix are mature, court-tested products for collecting, processing, reviewing and producing documents. The ontology pipeline is not a replacement for that today. Its advantage is a different one: it models people, roles and rules across sources, and it is owned and shaped entirely in house.</p>
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="ven-cap">
+      <table><caption id="ven-cap">Side by side, on what a legal and investigations team would weigh</caption>
+        <thead><tr><th scope="col">Dimension</th><th scope="col">Relativity (RelativityOne)</th><th scope="col">Nuix (Neo)</th><th scope="col">Ontology pipeline (in house)</th></tr></thead>
+        <tbody id="venrows"></tbody></table>
+    </div>
+
+    <h3 style="margin-top:8px">What building in house buys</h3>
+    <div class="grid2">
+      <div class="panel"><h3>Complete control</h3><p style="margin-top:6px">Data stays in your own PostgreSQL and Neo4j, in your network or OpenShift cluster. No vendor tenancy, no export fees, no waiting on a roadmap. Releases follow your change process.</p></div>
+      <div class="panel"><h3>Customisation to the domain</h3><p style="margin-top:6px">The model is yours: LawFirm, Attorney, LegalHold, Claim, or FIBO and FollowTheMoney classes for financial crime matters. Relativity and Nuix are extensible (custom objects, .NET and REST APIs; Ruby, Python and JavaScript scripting), but their core model is the document.</p></div>
+      <div class="panel"><h3>Cost that does not scale per GB</h3><p style="margin-top:6px">Hosted review is billed by data volume and months. In house, the cost is mostly the team plus commodity infrastructure, so large or long-running matters get cheaper per GB over time.</p></div>
+      <div class="panel"><h3>Choice of AI</h3><p style="margin-top:6px">Any model behind the same interface: Gemini today, a self-hosted model tomorrow. Agents act only through ontology actions, the same safeguard Palantir uses.</p></div>
+      <div class="panel"><h3>Connected to your systems</h3><p style="margin-top:6px">One workflow engine (Flowable) for cases, legal holds and review, and direct links to internal case management, HR or transaction data, which vendor tools reach only through exports.</p></div>
+      <div class="panel"><h3>Owned intellectual property</h3><p style="margin-top:6px">Rules, identity logic and the ontology itself become reusable assets across matters, rather than configuration inside a vendor workspace.</p></div>
+    </div>
+
+    <div class="panel" style="display:grid;gap:14px">
+      <h3>Hosting cost check</h3>
+      <p class="small">Vendor hosting grows with volume and time; in-house run cost is mostly fixed. Put in your own figures. The default rate, 7.00 per GB per month, is Epiq's published UK G-Cloud 14 list price for RelativityOne review hosting (in GBP, March 2026); analyst estimates for the US run 15 to 35 USD. It excludes processing, review and AI.</p>
+      <form id="calc" class="calc" onsubmit="return false">
+        <label>Data hosted (GB)<input type="number" name="gb" value="2000" min="0" step="100" inputmode="numeric"></label>
+        <label>Months hosted<input type="number" name="months" value="12" min="1" step="1" inputmode="numeric"></label>
+        <label>Rate per GB per month<input type="number" name="rate" value="7" min="0" step="0.5" inputmode="decimal"></label>
+        <label>Your in-house run cost for the same period<input type="number" name="inhouse" value="" min="0" step="1000" inputmode="numeric" placeholder="Enter yours"></label>
+      </form>
+      <p class="calc-out" aria-live="polite"><output id="out-hosted"></output><output id="out-break"></output></p>
+    </div>
+
+    <div class="panel" style="border-left:5px solid var(--mark)">
+      <h3>Recommended position</h3>
+      <p style="margin-top:6px">Present the ontology pipeline as the investigation and intelligence layer, not as a rip-and-replace. Keep a defensible processing and production tool where a court may test the process; feed the pipeline from it (Relativity and Nuix both expose APIs) or directly from collections. Move matters fully in house as the pipeline adds processing for more file types, review coding, redaction and production, and has been validated against TREC-style judgments.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="demo" aria-labelledby="demo-h" tabindex="-1">
   <div class="wrap">
     <h2 id="demo-h">How to present it in 10 minutes</h2>
     <div class="grid2">
@@ -336,7 +431,7 @@ footer{font-size:14px;color:var(--soft)}
         <li><b>Start where RAG wins (tab 6).</b> Ask the price-caps question in Search. It works. This earns trust before any criticism.</li>
         <li><b>Ask the privilege question in Search (tab 1).</b> Show 167 hits, mostly newsletters, and that the Vinson &amp; Elkins term sheet is missing.</li>
         <li><b>Answer it in the graph.</b> Expand velaw.com in the explorer. Point out that you had to know it was a law firm.</li>
-        <li><b>Show Jeff Skilling as eight nodes (tab 2)</b>, then the other Skillings (tab 3). Ask: which merge rule would you write?</li>
+        <li><b>Show Jeff Skilling as eight nodes (tab 2), then the other Skillings (tab 3).</b> Ask: which merge rule would you write?</li>
         <li><b>Open the ontology view.</b> Show LawFirm, Attorney and the identity rule as data, not code.</li>
         <li><b>Run the ontology answer and show its trace (tab 5).</b> Close on: same corpus, same database, a reason a lawyer can sign.</li>
       </ol>
@@ -355,7 +450,7 @@ footer{font-size:14px;color:var(--soft)}
   </div>
 </section>
 
-<section class="band board" aria-labelledby="lim-h">
+<section class="band board" id="limits" aria-labelledby="lim-h" tabindex="-1">
   <div class="wrap">
     <h2 id="lim-h">What this costs, said plainly</h2>
     <div class="grid2">
@@ -364,6 +459,24 @@ footer{font-size:14px;color:var(--soft)}
       <div class="panel"><h3>Not every question needs it</h3><p style="margin-top:6px">For "what did X say about Y", RAG alone is enough. The ontology earns its cost on identity, roles, rules and defensibility.</p></div>
       <div class="panel"><h3>What the POC does today</h3><p style="margin-top:6px"><span class="state">Working:</span> RAG search, graph drill-down, ontology classes with live counts.<br><span class="state">To build:</span> the identity rule, LawFirm and Attorney rules, the explanation trace, and the scoring script.</p></div>
     </div>
+    <div class="panel"><h3>Sources</h3><ul class="small" style="margin:8px 0 0;padding-left:18px;display:grid;gap:4px;columns:2 340px">
+      <li><a href="https://palantir.com/docs/foundry/ontology/core-concepts/">Palantir Foundry Ontology: core concepts</a></li>
+      <li><a href="https://palantir.com/docs/foundry/logic/concepts">Palantir AIP Logic: tools run within the user's permissions</a></li>
+      <li><a href="https://palantir.com/docs/foundry/ontology-mcp/overview/">Palantir Ontology MCP</a></li>
+      <li><a href="https://palantir.com/palantir-foundry/impact/finance">Palantir Foundry in financial services</a></li>
+      <li><a href="https://www.retailbankerinternational.com/news/societe-generale-palantir-tech-financial-crime/">Société Générale deploys Palantir anti-financial-crime tools</a></li>
+      <li><a href="https://blog.fabric.microsoft.com/en-US/blog/from-data-platform-to-intelligence-platform-introducing-microsoft-fabric-iq/">Microsoft: introducing Fabric IQ</a></li>
+      <li><a href="https://research.google/pubs/industry-scale-knowledge-graphs-lessons-and-challenges/">Industry-scale knowledge graphs (Google, Microsoft, LinkedIn, eBay, IBM)</a></li>
+      <li><a href="https://www.waterstechnology.com/data-management/2459451/fibo-marches-forward-a-look-inside-state-streets-fibo-proof-of-concept">FIBO proof of concept at State Street</a></li>
+      <li><a href="https://www.opensanctions.org/docs/entities/">OpenSanctions and FollowTheMoney entity structure</a></li>
+      <li><a href="https://relativity.com/blog/running-faster-toward-the-ai-powered-future-of-legal-data/">Relativity: aiR in standard pricing from 1 April 2026</a></li>
+      <li><a href="https://relativity.com/news-events/relativity-announces-generative-ai-powered-solution-for-case-intelligence-now-standard-in-relativityone/">Relativity: aiR for Case Strategy standard, July 2026</a></li>
+      <li><a href="https://assets.applytosupply.digitalmarketplace.service.gov.uk/g-cloud-14/documents/92977/830324046302655-pricing-document-2026-03-09-1933.pdf">Epiq G-Cloud 14 price list for RelativityOne hosting</a></li>
+      <li><a href="https://platform.relativity.com/Server2024/Content/Building_Relativity_applications/Relativity_applications.htm">Relativity application framework (extensibility)</a></li>
+      <li><a href="https://developer.nuix.com/latest/engine/scripting-api.html">Nuix scripting API</a></li>
+      <li><a href="https://www.nuix.com/solutions/fraud-investigations">Nuix Neo for Investigations</a></li>
+      <li><a href="https://itbrief.com.au/story/nuix-launches-ai-agent-for-forensic-investigations">Nuix Neo AI Agent, November 2026</a></li>
+    </ul></div>
     <footer>Ontology Pipeline POC. Counts from SQL over <code>docs.messages</code> and <code>docs.entities</code> for the four-mailbox Enron case, 30 Nov 2026. Rule snippets are illustrative syntax for planned features. Privilege labels for scoring: TREC 2010 Legal Track (trec.nist.gov/data/legal10.html).</footer>
   </div>
 </section>
@@ -400,6 +513,59 @@ const M = [
 ];
 $("#matrix").innerHTML = M.map(([cap, ...cells]) => `<tr><th scope="row">${esc(cap)}</th>${cells.map(([k, note], i) =>
   `<td data-l="${["RAG", "Knowledge graph", "Ontology pipeline"][i]}"><span class="v ${V[k][0]}">${V[k][1]}</span>${note ? `<span class="small">${esc(note)}</span>` : ""}</td>`).join("")}</tr>`).join("");
+
+
+/* Palantir mapping */
+const PAL = [
+  ["Object types and properties", "Person, Organization, Message, Thread, Entity in Neo4j; ontology/ediscovery.yaml", "p", "Add Attorney, LawFirm, LegalHold, Custodian, Document classes"],
+  ["Link types", "SENT, RECEIVED, EMAILED, WORKS_AT, MENTIONS, IN_THREAD", "y", "Add ALIAS_OF with the rule and source that made it"],
+  ["Action types (kinetic layer)", "Flowable case lifecycle: approve, confirm collection, sign off, close", "p", "Per-document actions: tag privilege, redact, produce, each with reason and audit"],
+  ["Functions and rules", "None yet beyond queries", "n", "Identity, privilege and type-check rules stored as data"],
+  ["Data funnel (sync)", "Rust mailparse, spaCy or Gemini extraction, PostgreSQL first, Neo4j projection", "y", "Add Apache Tika for PDFs and Office files"],
+  ["AIP tools for agents", "Gemini used for extraction and embeddings only", "n", "MCP server exposing read tools and action-proposal tools"],
+  ["Provenance", "Every node has caseId and links to source message ids", "p", "Store the rule and run that created each fact"],
+  ["Security model", "Roles in JWT, checked per endpoint", "p", "Per-case and per-document access, legal hold locks"],
+];
+const SV = { y: ["y", "In place"], p: ["p", "Partly"], n: ["n", "Missing"] };
+document.querySelector("#palrows").innerHTML = PAL.map(([c, o, k, n]) => `<tr><th scope="row">${esc(c)}</th><td data-l="Our equivalent">${esc(o)}</td><td data-l="State"><span class="v ${SV[k][0]}">${SV[k][1]}</span></td><td data-l="Next step">${esc(n)}</td></tr>`).join("");
+
+/* vendor comparison */
+const VEN = [
+  ["Core data model", "Documents in workspaces, with custom objects (RDOs) for extra entities", "Items in cases from the Nuix Engine; entities and relationships for investigations", "Typed graph of people, firms, messages, entities, with rules"],
+  ["Processing breadth", "Broad, mature processing and production", "Over 1,000 file types through the Nuix Engine", "Email (maildir) today; PDFs and Office files planned"],
+  ["Review, redaction, production", "Full: coding, privilege logs, redaction, Bates production", "Review and export in Neo Discover and Workstation", "Not built; case workflow only"],
+  ["Generative AI", "aiR for Review and aiR for Privilege in standard pricing since April 2026; aiR for Case Strategy added July 2026", "Neo AI Agent (November 2026) on the Neo Gen AI Framework, traces answers to sources", "Any model you choose; agents limited to ontology actions"],
+  ["Identity and roles across sources", "Custodian and name fields; no ontology rule layer", "Entity extraction within a case; no ontology rule layer", "Identity rules, role classes and inference across sources"],
+  ["Customisation", ".NET and REST APIs, custom objects, agents, event handlers, custom pages", "Ruby, Python and JavaScript scripting, Java API, REST SDK", "Everything: schema, rules, UI, workflow, deployment"],
+  ["Pricing model", "Per GB per month, no per-user fee; pay as you go or 1 or 3 year commitments", "On request", "Team plus infrastructure; no per-GB licence"],
+  ["Hosting and data location", "Vendor cloud (RelativityOne)", "Installed software (Workstation, Engine) and the Neo platform", "Your network, OpenShift or a Mac"],
+  ["Court track record", "Long-established in litigation", "Long-established in forensics and investigations", "None yet: needs validation before use in a matter"],
+];
+document.querySelector("#venrows").innerHTML = VEN.map(([d, r, n, o]) => `<tr><th scope="row">${esc(d)}</th><td data-l="Relativity">${esc(r)}</td><td data-l="Nuix">${esc(n)}</td><td data-l="Ontology pipeline">${esc(o)}</td></tr>`).join("");
+
+/* hosting cost check */
+const form = document.querySelector("#calc"), fmt = (n) => Math.round(n).toLocaleString();
+function calc() {
+  const v = Object.fromEntries([...new FormData(form)].map(([k, x]) => [k, parseFloat(x)]));
+  const hosted = (v.gb || 0) * (v.months || 0) * (v.rate || 0);
+  document.querySelector("#out-hosted").innerHTML = `Vendor hosting for this period: <b>${fmt(hosted)}</b> (hosting only).`;
+  document.querySelector("#out-break").innerHTML = v.inhouse > 0 && v.rate > 0 && v.months > 0
+    ? `In house costs less once a matter set exceeds <b>${fmt(v.inhouse / (v.rate * v.months))} GB</b> hosted for ${fmt(v.months)} months.`
+    : "Enter your in-house run cost to see the break-even volume.";
+}
+form.addEventListener("input", calc); calc();
+
+/* page nav highlight: native where supported, IntersectionObserver elsewhere */
+const navLinks = [...document.querySelectorAll(".pagenav a")];
+if (CSS.supports("scroll-target-group: auto")) {
+  const sync = () => { const cur = document.querySelector(".pagenav a:target-current"); navLinks.forEach((l) => l.setAttribute("aria-current", l === cur ? "true" : "false")); };
+  sync(); document.addEventListener("scrollend", sync);
+} else {
+  const io = new IntersectionObserver((es) => es.forEach((en) => { if (!en.isIntersecting) return;
+    navLinks.forEach((l) => { const on = l.getAttribute("href") === `#${en.target.id}`; l.classList.toggle("target-current", on); l.setAttribute("aria-current", on ? "true" : "false"); }); }),
+    { rootMargin: "-50% 0px -50% 0px" });
+  document.querySelectorAll("main section[id]").forEach((x) => io.observe(x));
+}
 
 /* tabs: focusgroup where supported, roving tabindex otherwise */
 const list = $("#tablist"), tabs = [...list.querySelectorAll("button")];
