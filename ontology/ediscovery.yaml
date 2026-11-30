@@ -1,0 +1,20 @@
+# The case ontology: what kinds of things exist and how they connect.
+# pipeline-api serves this with live counts from Neo4j (GET /api/v1/ontology).
+name: e-Discovery mail ontology
+version: 1
+classes:
+  - { id: Organization, label: Organization, color: "#6d5bd0", level: 1, description: "An email domain, such as enron.com", key: domain }
+  - { id: Person, label: Person, color: "#1f8fbf", level: 2, description: "A mailbox owner or correspondent, keyed by email address", key: email }
+  - { id: Message, label: Message, color: "#d9822b", level: 3, description: "One email, with body text in PostgreSQL", key: content hash }
+  - { id: Thread, label: Thread, color: "#8b97a8", level: 3, description: "Messages that share a normalised subject", key: subject }
+  - { id: Entity, label: Named entity, color: "#2f9e6e", level: 4, description: "A person, organization, place, amount, product, event or law named in a message body", key: "kind:name",
+      kinds: [PERSON, ORG, GPE, MONEY, PRODUCT, EVENT, LAW] }
+relations:
+  - { id: WORKS_AT, from: Person, to: Organization, description: "Address belongs to the domain" }
+  - { id: COMMUNICATES, from: Organization, to: Organization, description: "Messages between the two domains (count)" }
+  - { id: EMAILED, from: Person, to: Person, description: "Messages from one person to another (count, first, last)" }
+  - { id: SENT, from: Person, to: Message, description: "Author of the message" }
+  - { id: RECEIVED, from: Message, to: Person, description: "Recipient, with field to | cc | bcc" }
+  - { id: IN_THREAD, from: Message, to: Thread, description: "Message belongs to the thread" }
+  - { id: MENTIONS, from: Message, to: Entity, description: "Entity named in the body (count)" }
+  - { id: CO_MENTIONED, from: Entity, to: Entity, description: "Named together in the same messages (count)" }

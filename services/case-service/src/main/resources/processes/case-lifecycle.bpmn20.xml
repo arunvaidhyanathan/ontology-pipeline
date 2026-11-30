@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  E-discovery case lifecycle, taken from C.L.U.E. (clue/workflow/.../case-lifecycle.bpmn20.xml).
+  DRAFT -> OPEN -> COLLECTING -> REVIEW -> CLOSED -> ARCHIVED.
+  Service tasks record the state through the caseState bean; pipeline-api sends the two messages.
+-->
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+             xmlns:flowable="http://flowable.org/bpmn"
+             targetNamespace="https://ontology-pipeline.local/workflow">
+
+  <message id="msgSourceStarted" name="SourceStarted"/>
+  <message id="msgIngestionCompleted" name="IngestionCompleted"/>
+
+  <process id="caseLifecycle" name="Case lifecycle" isExecutable="true">
+
+    <startEvent id="start"/>
+    <sequenceFlow sourceRef="start" targetRef="approveLegalBasis"/>
+
+    <userTask id="approveLegalBasis" name="Approve legal basis" flowable:candidateGroups="CASE_MANAGER"/>
+    <sequenceFlow sourceRef="approveLegalBasis" targetRef="legalBasisDecision"/>
+
+    <exclusiveGateway id="legalBasisDecision" default="legalBasisRejected"/>
+    <sequenceFlow id="legalBasisApproved" sourceRef="legalBasisDecision" targetRef="setOpen">
+      <conditionExpression>${outcome == 'approve'}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="legalBasisRejected" sourceRef="legalBasisDecision" targetRef="setRejected"/>
+
+    <serviceTask id="setRejected" name="Record: closed (rejected)" flowable:expression="${caseState.apply(execution, 'CLOSED')}"/>
+    <sequenceFlow sourceRef="setRejected" targetRef="endRejected"/>
+    <endEvent id="endRejected"/>
+
+    <serviceTask id="setOpen" name="Record: open" flowable:expression="${caseState.apply(execution, 'OPEN')}"/>
+    <sequenceFlow sourceRef="setOpen" targetRef="awaitSourceStarted"/>
+
+    <intermediateCatchEvent id="awaitSourceStarted" name="Waiting for a data source to start">
+      <messageEventDefinition messageRef="msgSourceStarted"/>
+    </intermediateCatchEvent>
+    <sequenceFlow sourceRef="awaitSourceStarted" targetRef="setCollecting"/>
+
+    <serviceTask id="setCollecting" name="Record: collecting" flowable:expression="${caseState.apply(execution, 'COLLECTING')}"/>
+    <sequenceFlow sourceRef="setCollecting" targetRef="awaitIngestionCompleted"/>
+
+    <intermediateCatchEvent id="awaitIngestionCompleted" name="Waiting for ingestion to finish">
+      <messageEventDefinition messageRef="msgIngestionCompleted"/>
+    </intermediateCatchEvent>
+    <sequenceFlow sourceRef="awaitIngestionCompleted" targetRef="confirmCollection"/>
+
+    <userTask id="confirmCollection" name="Confirm collection complete" flowable:candidateGroups="CASE_MANAGER"/>
+    <sequenceFlow sourceRef="confirmCollection" targetRef="collectionDecision"/>
+
+    <exclusiveGateway id="collectionDecision" default="collectionMore"/>
+    <sequenceFlow id="collectionDone" sourceRef="collectionDecision" targetRef="setReview">
+      <conditionExpression>${outcome == 'complete'}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="collectionMore" sourceRef="collectionDecision" targetRef="awaitSourceStarted"/>
+
+    <serviceTask id="setReview" name="Record: review" flowable:expression="${caseState.apply(execution, 'REVIEW')}"/>
+    <sequenceFlow sourceRef="setReview" targetRef="reviewSignOff"/>
+
+    <userTask id="reviewSignOff" name="Review sign-off" flowable:candidateGroups="COUNSEL"/>
+    <sequenceFlow sourceRef="reviewSignOff" targetRef="reviewDecision"/>
+
+    <exclusiveGateway id="reviewDecision" default="reviewReopen"/>
+    <sequenceFlow id="reviewSignedOff" sourceRef="reviewDecision" targetRef="closeCase">
+      <conditionExpression>${outcome == 'sign_off'}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="reviewReopen" sourceRef="reviewDecision" targetRef="setReopened"/>
+
+    <serviceTask id="setReopened" name="Record: collecting (reopened)" flowable:expression="${caseState.apply(execution, 'COLLECTING')}"/>
+    <sequenceFlow sourceRef="setReopened" targetRef="awaitSourceStarted"/>
+
+    <userTask id="closeCase" name="Close case" flowable:candidateGroups="CASE_MANAGER"/>
+    <sequenceFlow sourceRef="closeCase" targetRef="setClosed"/>
+
+    <serviceTask id="setClosed" name="Record: closed" flowable:expression="${caseState.apply(execution, 'CLOSED')}"/>
+    <sequenceFlow sourceRef="setClosed" targetRef="archiveCase"/>
+
+    <userTask id="archiveCase" name="Archive case" flowable:candidateGroups="CASE_MANAGER"/>
+    <sequenceFlow sourceRef="archiveCase" targetRef="setArchived"/>
+
+    <serviceTask id="setArchived" name="Record: archived" flowable:expression="${caseState.apply(execution, 'ARCHIVED')}"/>
+    <sequenceFlow sourceRef="setArchived" targetRef="end"/>
+    <endEvent id="end"/>
+  </process>
+</definitions>

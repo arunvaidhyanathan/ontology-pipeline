@@ -1,0 +1,50 @@
+/* Design tokens. Colors in oklch; graph node colors come from ontology/ediscovery.yaml at runtime. */
+:root {
+  color-scheme: light;
+
+  --paper: oklch(96.9% 0.005 258);
+  --board: oklch(94.1% 0.008 254);
+  --surface: oklch(100% 0 none);
+  --line: oklch(88% 0.013 256);
+  --line-strong: oklch(78% 0.018 256);
+  --ink: oklch(24.1% 0.024 256);
+  --ink-soft: oklch(42% 0.026 258);
+  --muted: oklch(50.4% 0.028 260);
+  --mark: oklch(89.2% 0.157 93);
+  --mark-soft: color-mix(in oklch, var(--mark) 45%, transparent);
+  --danger: oklch(52% 0.18 25);
+  --ok: oklch(52% 0.12 160);
+
+  --org: oklch(55% 0.174 286);
+  --person: oklch(61.3% 0.118 233);
+  --message: oklch(68.6% 0.144 60);
+  --thread: oklch(67.2% 0.029 257);
+  --entity: oklch(62.5% 0.123 160);
+
+  --sans: "Instrument Sans Variable", system-ui, sans-serif;
+  --serif: "Newsreader", Georgia, serif;
+
+  /* Type scale: 1.2 ratio on a 15px body. */
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-md: 0.9375rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: clamp(1.6rem, 1.2rem + 1.2vw, 2.1rem);
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2.25rem;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --shadow-float: 0 1px 2px oklch(24% 0.024 256 / 0.08), 0 8px 24px -8px oklch(24% 0.024 256 / 0.18);
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --fast: 140ms;
+  --bar-height: 3.5rem;
+}

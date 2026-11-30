@@ -1,0 +1,58 @@
+main.login { padding: 0; }
+.login { min-block-size: 100dvh; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
+@media (width < 52rem) { .login { grid-template-columns: 1fr; } }
+.login-brand { display: grid; align-content: center; gap: var(--space-5); padding: clamp(var(--space-5), 6vw, 5rem);
+  background-color: var(--board); border-inline-end: 1px solid var(--line);
+  background-image: radial-gradient(circle at 1px 1px, oklch(78% 0.018 256 / 0.6) 1px, transparent 0); background-size: 22px 22px; }
+.login-brand .brand-word { font-size: var(--text-2xl); }
+.login-lede { font-family: var(--serif); font-size: clamp(1.25rem, 1rem + 0.8vw, 1.6rem); line-height: 1.35; max-inline-size: 28ch; }
+.login-ladder { list-style: none; padding: 0; display: grid; gap: 0; max-inline-size: 26rem; }
+.login-ladder li { display: grid; grid-template-columns: 1rem minmax(7rem, auto) 1fr; align-items: center; gap: var(--space-2);
+  padding-block: var(--space-2); border-block-start: 1px solid var(--line-strong); font-size: var(--text-sm); }
+.login-ladder li:nth-child(2) { padding-inline-start: 1rem; } .login-ladder li:nth-child(3) { padding-inline-start: 2rem; }
+.login-ladder li:nth-child(4) { padding-inline-start: 3rem; }
+.login-ladder .dot { inline-size: 0.75rem; block-size: 0.75rem; }
+.login-ladder span:last-child { color: var(--ink-soft); }
+.login-side { display: grid; place-items: center; padding: var(--space-5); }
+.login-form { display: grid; gap: var(--space-4); inline-size: min(22rem, 100%); }
+.login-form h1 { font-size: var(--text-xl); }
+.login-demo { font-size: var(--text-xs); }
+
+.page { display: grid; gap: var(--space-4); max-inline-size: 78rem; margin-inline: auto; }
+.page-head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); }
+.page-head h1 { font-size: var(--text-2xl); }
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); }
+.table { inline-size: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+.table th, .table td { text-align: start; padding: var(--space-3) var(--space-4); border-block-end: 1px solid var(--line); vertical-align: top; }
+.table th { font-weight: 600; color: var(--ink-soft); background: var(--paper); }
+.table tr:last-child td { border-block-end: 0; }
+.table .r { text-align: end; }
+.table tbody tr { position: relative; }
+.row-link { font-weight: 620; text-decoration: none; font-size: var(--text-md); }
+.row-link::after { content: ""; position: absolute; inset: 0; }
+.row-sub { display: block; font-size: var(--text-xs); }
+.table tbody tr:has(.row-link:focus-visible) { outline: 2px solid var(--ink); outline-offset: -2px; }
+.row-link:focus-visible { outline: 2px solid transparent; }
+@media (hover: hover) and (pointer: fine) { .table tbody tr:hover { background: var(--paper); } }
+.status[data-status="DRAFT"] { --c: var(--muted); }
+.status[data-status="OPEN"], .status[data-status="COLLECTING"] { --c: var(--message); }
+.status[data-status="REVIEW"] { --c: var(--person); }
+.status[data-status="CLOSED"], .status[data-status="ARCHIVED"] { --c: var(--ink); }
+
+.case { display: grid; gap: var(--space-4); }
+.case-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-3); }
+.case-title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.case-title h1 { font-size: var(--text-xl); }
+.case-meta { font-size: var(--text-sm); }
+.case-tabs { display: flex; gap: 2px; background: var(--board); padding: 3px; border-radius: var(--radius-sm); }
+.case-tabs a { position: relative; text-decoration: none; padding: 0.4rem 0.9rem; border-radius: 5px; font-size: var(--text-sm); font-weight: 560; color: var(--ink-soft); }
+.case-tabs a::after { content: ""; position: absolute; inset: min(0px, (100% - 44px) / 2) 0; }
+.case-tabs a[aria-current="page"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px oklch(24% 0.024 256 / 0.12); }
+@media (hover: hover) and (pointer: fine) { .case-tabs a:hover:not([aria-current="page"]) { color: var(--ink); } }
+
+.overview { display: grid; gap: var(--space-4); container-type: inline-size; }
+.section { display: grid; gap: var(--space-4); align-content: start; padding: var(--space-5); background: var(--surface);
+  border: 1px solid var(--line); border-radius: var(--radius-md); container-type: inline-size; }
+.section > h2 { font-size: var(--text-lg); }
+.overview-cols { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(16rem, 1fr); gap: var(--space-4); align-items: start; }
+@container (width < 60rem) { .overview-cols { grid-template-columns: minmax(0, 1fr); } }

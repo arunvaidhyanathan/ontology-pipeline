@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ontology Pipeline: developer manifesto</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400&display=swap">
+<style>
+/* The rules this repo was built by, each tied to a file or an incident in this build, so they can be checked rather than admired. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f3f5f8,#11161d);--board:light-dark(#e8ecf1,#18202a);--surface:light-dark(#fff,#1d2631);
+  --ink:light-dark(#18202b,#e6ebf1);--soft:light-dark(#475163,#a9b3c0);--line:light-dark(#d2d8e0,#2e3a48);--dot:light-dark(#b7c0cc,#33404f);
+  --mark:#ffd84d;--mark-ink:#18202b;--think:#1f8fbf;--build:#6d5bd0;--ship:#2f9e6e;--warn:#d9822b}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.12;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,5vw,58px);letter-spacing:-.02em}h2{font-size:clamp(24px,2.6vw,32px)}h3{font-size:clamp(19px,1.8vw,23px);letter-spacing:-.005em}
+p{margin:0;max-width:68ch;text-wrap:pretty}a{color:inherit}code{font:.9em ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--board);padding:1px 5px;border-radius:4px}
+.band{padding:clamp(28px,4vw,60px) max(5vw,16px)}.wrap{max-width:1180px;margin:0 auto;display:grid;gap:22px}
+.board{background-color:var(--board);background-image:radial-gradient(circle at 1px 1px,var(--dot) 1px,transparent 0);background-size:22px 22px}
+.lede{font:italic 400 clamp(20px,2vw,24px)/1.45 Newsreader,Georgia,serif;color:var(--soft);max-width:60ch}
+.small{font-size:14px;color:var(--soft)}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+section[tabindex]:focus,article[tabindex]:focus{outline:none}
+.docs{display:flex;flex-wrap:wrap;gap:6px}
+.docs a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface);text-decoration:none;font-weight:600;font-size:14px}
+.docs a[aria-current=page]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+nav.scroll{display:flex;gap:4px;overflow-x:auto;padding:8px max(5vw,16px);background:var(--surface);border-block:1px solid var(--line);scroll-target-group:auto}
+nav.scroll a{flex:none;text-decoration:none;font-size:14px;font-weight:560;padding:10px 12px;border-radius:6px;min-height:44px;display:flex;align-items:center;border-bottom:3px solid transparent}
+nav.scroll a:is(:target-current,.target-current){border-bottom-color:var(--mark);font-weight:700}
+nav.scroll a:active{background:var(--board)}
+@media(hover:hover) and (pointer:fine){nav.scroll a:hover{background:var(--board)}.docs a:not([aria-current]):hover{background:var(--board)}}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+mark{background:var(--mark);color:var(--mark-ink);border-radius:2px;padding:0 3px}
+/* the four headline rules */
+.core{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px}
+.core div{background:var(--surface);border:1px solid var(--line);border-top:5px solid var(--think);border-radius:10px;padding:16px}
+.core b{display:block;font-size:19px;margin-bottom:6px}.core span{font-size:15px;color:var(--soft)}
+/* rule articles */
+.part{display:grid;gap:4px}.part p{color:var(--soft)}
+.rules{display:grid;gap:16px}
+.rule{display:grid;grid-template-columns:4.2rem minmax(0,1fr);gap:0 18px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:22px 22px 22px 0;border-left:6px solid var(--c)}
+.rule .no{font:600 clamp(30px,3vw,40px)/1 Newsreader,Georgia,serif;color:var(--c);text-align:right;font-variant-numeric:lining-nums}
+.rule .body{display:grid;gap:12px}
+.rule .why{font:italic 400 18px/1.5 Newsreader,Georgia,serif;color:var(--soft)}
+.rule dl{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:8px 14px;margin:4px 0 0;font-size:15px}
+.rule dt{font-weight:650}.rule dd{margin:0}
+@media(max-width:640px){.rule{grid-template-columns:minmax(0,1fr);padding:18px}.rule .no{text-align:left;margin-bottom:6px}.rule dl{grid-template-columns:minmax(0,1fr)}.rule dt{margin-top:6px}}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.think{--c:var(--think)}.build{--c:var(--build)}.ship{--c:var(--ship)}
+/* official vs custom */
+.table-wrap{overflow:auto;container-type:inline-size;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:15px}
+caption{text-align:left;padding:12px 14px 4px;font-weight:650}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+thead th{position:sticky;inset-block-start:0;background:var(--surface);font-size:13px;color:var(--soft);font-weight:600}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:2px 10px;border-radius:99px;background:var(--board);white-space:nowrap}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
+@container (width < 640px){table,thead,tbody,tr,th,td{display:block}thead{display:none}tr{padding:8px 0;border-bottom:1px solid var(--line)}td{border:0;padding:3px 14px}td[data-l]::before{content:attr(data-l) ": ";font-weight:600;color:var(--soft)}}
+/* checklist */
+.done{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:20px;align-items:start}
+@media(max-width:860px){.done{grid-template-columns:minmax(0,1fr)}}
+.checks{list-style:none;margin:0;padding:0;display:grid;gap:0;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.checks li{border-bottom:1px solid var(--line)}.checks li:last-child{border-bottom:0}
+.checks label{display:grid;grid-template-columns:24px minmax(0,1fr);gap:12px;align-items:start;padding:12px 16px;min-height:44px;cursor:pointer}
+.checks input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--ship)}
+.checks input:checked+span{color:var(--soft);text-decoration:line-through;text-decoration-color:var(--soft)}
+.checks small{display:block;color:var(--soft);font-size:13px;margin-top:2px}
+.meter{position:sticky;top:84px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;display:grid;gap:10px}
+.meter b{font-size:34px;font-variant-numeric:tabular-nums;line-height:1}
+.meter progress{width:100%;height:12px;accent-color:var(--ship)}
+button.b{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--surface);font:inherit;font-weight:560;color:inherit;cursor:pointer}
+button.b:active{transform:scale(.97)}
+@media(hover:hover) and (pointer:fine){button.b:hover{background:var(--board)}}
+/* lessons */
+.lessons{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px}
+.lessons article{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;display:grid;gap:8px;align-content:start}
+.lessons .what{font-size:14px;color:var(--soft)}
+.lessons .then{border-left:3px solid var(--mark);padding-left:10px;font-weight:600}
+pre{margin:0;background:#18202b;color:#e6ebf1;border-radius:10px;padding:16px;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-x:auto}
+.tree{font:14px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre;overflow-x:auto;margin:0;background:var(--board);border-radius:10px;padding:14px}
+footer{font-size:14px;color:var(--soft)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="band board">
+  <div class="wrap">
+    <nav class="docs" aria-label="Documentation"><a href="index.html">Overview</a><a href="architecture.html">Architecture</a><a href="developer-manifesto.html" aria-current="page">Developer manifesto</a></nav>
+    <h1>Developer manifesto</h1>
+    <p class="lede">How code gets written in ontology-pipeline. Fourteen rules, each paired with the place in this repo where it was applied or the mistake that taught it, so a reviewer can point at a rule by number.</p>
+    <div class="core" aria-label="The four rules that come first">
+      <div><b>Think before coding</b><span>State assumptions. Ask when unsure. Name the tradeoff.</span></div>
+      <div style="border-top-color:var(--build)"><b>Simplicity first</b><span>The least code that solves the problem. Nothing speculative.</span></div>
+      <div style="border-top-color:var(--warn)"><b>Surgical changes</b><span>Touch only what the request needs. Clean up only your own mess.</span></div>
+      <div style="border-top-color:var(--ship)"><b>Goal-driven</b><span>Say what success looks like, then loop until it is verified.</span></div>
+    </div>
+  </div>
+</header>
+
+<nav class="scroll" aria-label="Sections">
+  <a href="#thinking">Thinking</a><a href="#building">Building</a><a href="#shipping">Shipping</a>
+  <a href="#official">Official or custom</a><a href="#done">Definition of done</a><a href="#lessons">Lessons</a>
+</nav>
+
+<main>
+<section class="band" id="thinking" tabindex="-1">
+  <div class="wrap">
+    <div class="part"><h2>Thinking: before a line is written</h2><p>Most rework in this build came from guesses. These rules turn guesses into questions or written assumptions.</p></div>
+    <div class="rules" id="r-think"></div>
+  </div>
+</section>
+
+<section class="band board" id="building" tabindex="-1">
+  <div class="wrap">
+    <div class="part"><h2>Building: shape of the code</h2><p>Where things go, what owns the data, and how failure shows itself.</p></div>
+    <div class="rules" id="r-build"></div>
+    <div>
+      <h3 style="font-size:17px">The layout rule 7 refers to</h3>
+      <pre class="tree" style="margin-top:8px" aria-label="Folder layout">services/pipeline/src/            FastAPI, one folder per domain (zhanymkanov layout)
+  auth/  ingest/  graph/  search/  ontology/    router.py  schemas.py  service.py  repository.py  constants.py
+  llm/  events/                                 clients for Gemini and case-service
+  config.py  database.py  graphdb.py  exceptions.py  main.py
+services/case-service/src/main/java/io/ontology/cases/
+  api/  cases/  workflow/  config/              resources/processes/case-lifecycle.bpmn20.xml
+services/mailparse/src/main.rs     one file, one job
+ui/src/
+  features/{auth,cases,workflow,ingest,graph,search,ontology}/   components/  hooks/  services/  types/
+  components/  context/  pages/  services/http.ts  utils/  types/
+db/changelog/  graphdb/  ontology/  deploy/{compose.yml,openshift/}  docs/</pre>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="shipping" tabindex="-1">
+  <div class="wrap">
+    <div class="part"><h2>Shipping: what leaves your machine</h2><p>Words, pixels and commits are all output. They get the same care as the code.</p></div>
+    <div class="rules" id="r-ship"></div>
+  </div>
+</section>
+
+<section class="band board" id="official" tabindex="-1">
+  <div class="wrap">
+    <div class="part"><h2>Official or custom, said out loud</h2><p>Rule 6 in practice: every major piece of this repo, and whether it came from the vendor, from open source, or was written here.</p></div>
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="oc-cap">
+      <table><caption id="oc-cap">Provenance of each part</caption>
+        <thead><tr><th>Part</th><th>Source</th><th>What we used</th><th>Why not custom</th></tr></thead>
+        <tbody id="oc"></tbody></table>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="done" tabindex="-1">
+  <div class="wrap">
+    <div class="part"><h2>Definition of done</h2><p>Run through this before asking for review. The ticks stay only for this visit.</p></div>
+    <div class="done">
+      <ul class="checks" id="checks"></ul>
+      <aside class="meter" aria-live="polite">
+        <span class="small">Checked</span>
+        <b id="count">0 of 0</b>
+        <progress id="bar" max="1" value="0" aria-label="Checklist progress"></progress>
+        <button class="b" type="button" id="reset">Clear all</button>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<section class="band board" id="lessons" tabindex="-1">
+  <div class="wrap">
+    <div class="part"><h2>Lessons from this build</h2><p>Each one cost a round trip. The rule it produced is in the yellow line.</p></div>
+    <div class="lessons" id="les"></div>
+    <footer>ontology-pipeline developer manifesto, 29 Nov 2026. Rules 1 to 4 adapted from the project brief; rule 7 follows <a href="https://github.com/zhanymkanov/fastapi-best-practices">zhanymkanov/fastapi-best-practices</a>; rule 11 follows <a href="https://github.com/GoogleChrome/modern-web-guidance">Modern Web Guidance</a> and <a href="https://github.com/vojtaholik/good-css">good-css</a>.</footer>
+  </div>
+</section>
+</main>
+
+<script type="module">
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = (s) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
+
+const RULES = {
+  think: [
+    ["Think before coding", "A wrong guess costs more than a question.",
+      "State assumptions in writing. If a request has two readings, show both and ask. If something is unclear, stop and name what is unclear. Push back when a simpler path exists.",
+      "The build started with four questions: fresh build or reuse C.L.U.E., which language parses mail, which LLM, which CSS to audit. Each answer removed a branch of work.",
+      "Your PR description lists the assumptions you made."],
+    ["Simplicity first", "Code you do not write has no bugs and needs no review.",
+      "Write the minimum that solves the problem. No features beyond the ask, no abstractions for single-use code, no configurability nobody requested, no error handling for impossible cases. If 200 lines could be 50, rewrite it.",
+      "The parser is one 179-line `main.rs`. Auth is one HS256 secret shared by two services, not an identity server. Neo4j is rebuilt from PostgreSQL after each ingest instead of dual writes.",
+      "Would a senior engineer call it overcomplicated? If yes, simplify before review."],
+    ["Surgical changes", "Every changed line should trace to the request.",
+      "Do not improve adjacent code, comments or formatting. Do not refactor what is not broken. Match the existing style. Remove imports and functions your change orphaned; mention other dead code instead of deleting it.",
+      "The graph 500 fix rewrote only the expand queries in `graph/repository.py`. The cluster error fix stayed inside `GraphCanvas.tsx`: one condition, an error boundary and a camera refit.",
+      "The diff has no drive-by edits."],
+    ["Goal-driven execution", "Done means verified, not written.",
+      "Turn the task into a check you can run: a failing test, a measured number, a screenshot. For multi-step work, write each step with its check. Loop until every check passes.",
+      "`test_pipeline.py` asserts the ingest run ends at progress 100 with total equal to processed. The layout fix was closed by a script that ran all 12 colour and layout combinations with zero page errors.",
+      "You can name the command that proves it works."],
+  ],
+  build: [
+    ["Search before you build", "Someone has usually solved the unfamiliar part already.",
+      "For anything new to you, look for the vendor's official distribution first (search 'official', '[vendor] distributions', 'github.com/[vendor]'), then compare two or three open-source projects, then build. Write down what you compared.",
+      "The graph view was rebuilt on reagraph after comparing it with Sigma.js and Cytoscape. The code maps on the architecture page came from graphify and codegraph, run as published, not reimplemented.",
+      "The PR names the projects you looked at."],
+    ["Say official or custom", "Readers need to know what they can upgrade and what they must maintain.",
+      "When you use a vendor image, a docker-compose file or a library as published, say so and link the official download. When you write your own, say that too, and why the official path did not fit.",
+      "See the provenance table below: Liquibase runs from its official image with LPM adding the driver; the case-service stub in `tests/fakes` is custom and marked as a stand-in.",
+      "Every new dependency has a link to its official source."],
+    ["One folder, one job", "Structure is documentation you cannot skip.",
+      "Backend modules follow the zhanymkanov FastAPI layout: each domain folder owns its router, schemas, service, repository and constants. UI code lives in feature folders with their own components, hooks, services and types. Shared code moves up only when two features need it.",
+      "codegraph shows every UI feature reaching the API only through `services/http.ts`, and no import cycles anywhere.",
+      "New code sits in the feature it serves."],
+    ["PostgreSQL is the record; Neo4j is the map", "Two stores that are both written to will drift.",
+      "Write PostgreSQL first, inside a transaction. Treat Neo4j as a projection rebuilt from it. Schema changes go through a new Liquibase changeset; never edit one that has been applied anywhere.",
+      "`ingest/projection.py` rebuilds the case graph from `docs.*` tables. Ingest progress columns arrived as changeset `0006`, not as an edit to `0004`.",
+      "No code path writes Neo4j without PostgreSQL holding the same fact."],
+    ["One .env, no secrets in git", "Configuration you cannot find is configuration you cannot trust.",
+      "Every setting comes from the root `.env`, read by pydantic-settings, Spring and the scripts. `.env.example` documents every key with a safe default. Keys, tokens and passwords never enter git; `.gitignore` enforces it.",
+      "Ports moved to 55432 and 17687 to avoid clashes by changing `.env` only. The Gemini key exists only on the developer's machine.",
+      "`git ls-files | grep -i env` shows only `.env.example`."],
+    ["Fail loud, early and readable", "A silent failure is the most expensive kind.",
+      "Check dependencies at startup and say exactly what is missing and how to fix it. Background work records its failure where the user will look. UI failures stay inside the component that failed.",
+      "`database.py` and `graphdb.py` stop with a message naming the host, port and the make target to run. A failed ingest writes its error to the run row the progress bar reads. The graph sits inside an error boundary with Try again.",
+      "Kill a dependency and read the error. Would a new teammate know what to do?"],
+  ],
+  ship: [
+    ["Web UI follows the platform", "The browser already solved most UI problems well.",
+      "Check Modern Web Guidance before building a pattern. Use native elements (dialog, details, progress, form validation with :user-invalid). Hover styles sit inside a hover media query, focus uses :focus-visible, hit areas are at least 44px, motion respects reduced-motion. Scope class names to the feature.",
+      "The ingest bar uses `role=progressbar` and classes prefixed `progress-`, after a bare `.bar` collided with the shell's top bar. Docs pages use native scroll-target-group with an IntersectionObserver fallback.",
+      "Keyboard-only: can you reach and operate everything?"],
+    ["Write plainly", "Text is interface.",
+      "Sentence case. Plain verbs. Buttons say what happens (Start ingest, not Submit). Errors say what went wrong and what to do. No emoji, no decorative symbols, no em dashes, in code, comments, docs or commit messages.",
+      "Login errors say which field is wrong. Empty graph states say how to fill them. This page uses commas and colons where a dash would go.",
+      "`grep -rP '[\\x{2014}\\x{1F300}-\\x{1FAFF}]'` finds nothing in your diff."],
+    ["Show only what you verified", "A screenshot or number you did not check is a claim, not evidence.",
+      "Numbers in docs come from a run. Screenshots come from the running app. Say plainly what was not run and why. Look at every page before publishing it.",
+      "The overview's status table marks the Java service as written but not compiled in the build sandbox, until it ran on a Mac. The architecture page's numbers come from graphify and codegraph output.",
+      "Each number links back to a command or test."],
+    ["Commit only source", "The repository is for what people write, not what machines produce.",
+      "Commit source, migrations, manifests, docs and lock files. Keep out builds, virtualenvs, node_modules, caches, corpora, local tool indexes and secrets. Small commits, imperative subject line, body says why.",
+      "200 files, 1.5 MB tracked. `target/`, `.venv/`, `node_modules/`, `graphify-out/`, `.codegraph/`, `.cache/` and `.env` are ignored; the published graph copies live in `docs/architecture/`.",
+      "`git status --ignored` shows nothing you meant to keep."],
+  ],
+};
+let n = 0;
+for (const [part, list] of Object.entries(RULES)) {
+  $(`#r-${part}`).innerHTML = list.map(([t, why, rule, here, check]) => { n++;
+    return `<article class="rule ${part}" id="rule-${n}" tabindex="-1" aria-labelledby="rt-${n}"><div class="no" aria-hidden="true">${n}</div><div class="body">
+      <h3 id="rt-${n}"><span class="vh">Rule ${n}: </span>${esc(t)}</h3>
+      <p class="why">${esc(why)}</p><p>${fmt(rule)}</p>
+      <dl><dt>In this repo</dt><dd>${fmt(here)}</dd><dt>Check</dt><dd>${fmt(check)}</dd></dl></div></article>`; }).join("");
+}
+
+const OC = [
+  ["PostgreSQL + pgvector", "Official", "pgvector/pgvector:pg17 image", "The extension's own image ships the right build.", "ok"],
+  ["Neo4j", "Official", "neo4j:2026.10.1-community image", "Vendor image; Community edition, so uid constraints instead of NODE KEY.", "ok"],
+  ["Liquibase", "Official", "liquibase image, driver added with lpm", "Liquibase 5 dropped bundled drivers; LPM is the vendor's way to add them.", "ok"],
+  ["Flowable", "Official", "Flowable 8.0.0 Spring Boot starter", "First Flowable line that starts on Spring Boot 4.", "ok"],
+  ["Spring Boot 4, FastAPI, React, Vite", "Official", "Starters and templates as published", "Frameworks used the documented way.", "ok"],
+  ["Gemini", "Official", "OpenAI-compatible endpoint", "Google's documented compatibility layer; one client for chat and embeddings.", "ok"],
+  ["Graph view", "Open source", "reagraph 4 + graphology Louvain", "Compared with Sigma.js and Cytoscape: WebGL, built-in layouts and clusters.", "oss"],
+  ["Mail parsing", "Open source", "mail-parser crate (Stalwart)", "Handles malformed Enron headers better than a hand parser.", "oss"],
+  ["Entity extraction", "Open source", "spaCy en_core_web_sm", "Runs offline at zero cost; Gemini is optional.", "oss"],
+  ["Code maps", "Open source", "graphify, codegraph", "Regenerable maps instead of hand-drawn ones.", "oss"],
+  ["Case lifecycle BPMN", "Reused", "case-lifecycle.bpmn20.xml from C.L.U.E.", "Proven process; only candidate groups renamed.", "oss"],
+  ["Ingest pipeline, graph projection, drill-down API", "Custom", "services/pipeline", "The product itself; nothing published does this.", "own"],
+  ["Rust CLI wrapper, content-hash dedupe", "Custom", "services/mailparse/src/main.rs", "Folder copies of the same email needed one identity.", "own"],
+  ["Case-service stand-in", "Custom", "tests/fakes/case_service_stub.py", "Lets the UI and tests run without a JVM. Not for production.", "own"],
+];
+const OCC = { ok: "var(--ship)", oss: "var(--think)", own: "var(--warn)" };
+$("#oc").innerHTML = OC.map(([p, s, w, y, k]) => `<tr><td data-l="Part"><b>${esc(p)}</b></td><td data-l="Source"><span class="chip" style="--c:${OCC[k]}"><span class="dot"></span>${esc(s)}</span></td><td data-l="Used">${esc(w)}</td><td class="small" data-l="Why">${esc(y)}</td></tr>`).join("");
+
+const CHECKS = [
+  ["Assumptions are written in the PR description", "Rule 1"], ["Nothing in the diff is speculative or unrequested", "Rules 2, 3"],
+  ["There is a command, test or screenshot that proves it works", "Rule 4"], ["New dependencies link their official source", "Rules 5, 6"],
+  ["New code sits in the feature or module it serves", "Rule 7"], ["Schema changes are a new Liquibase changeset", "Rule 8"],
+  ["New settings are in .env.example with a safe default", "Rule 9"], ["Failure paths say what broke and how to fix it", "Rule 10"],
+  ["Keyboard, focus, 44px targets and reduced motion checked", "Rule 11"], ["No emoji, symbols or em dashes in text or code", "Rule 12"],
+  ["Docs numbers and screenshots come from a real run", "Rule 13"], ["git status --ignored shows no build output or secrets staged", "Rule 14"],
+  ["pytest, npm run typecheck and npm run e2e pass", "Rule 4"], ["codegraph cycles . reports no circular imports", "Rule 7"],
+];
+const checks = $("#checks");
+checks.innerHTML = CHECKS.map(([t, r], i) => `<li><label><input type="checkbox" data-i="${i}"><span>${esc(t)}<small>${esc(r)}</small></span></label></li>`).join("");
+const update = () => { const all = checks.querySelectorAll("input"), on = checks.querySelectorAll("input:checked").length;
+  $("#count").textContent = `${on} of ${all.length}`; $("#bar").max = all.length; $("#bar").value = on; };
+checks.addEventListener("change", update); $("#reset").addEventListener("click", () => { checks.querySelectorAll("input").forEach((c) => (c.checked = false)); update(); }); update();
+
+const LESSONS = [
+  ["mail-parser 1.x needed a newer Rust", "The latest crate required rustc 1.98; the toolchain had less.", "Pin to a version your toolchain builds (0.11), with a comment in Cargo.toml saying why."],
+  ["Neo4j 500 on graph expand", "Neo4j 5 rejects mixing aggregates and plain values in one RETURN expression.", "Aggregate in CALL subqueries or WITH, then return. Test Cypher on real Neo4j, not only the in-memory double."],
+  ["The progress bar filled the header", "A feature class named .bar matched the shell's top bar.", "Prefix feature classes (progress-track, progress-fill)."],
+  ["Clustering crashed Atlas and Rings", "reagraph only allows clusterAttribute with force-directed layouts.", "Read the library's guard clauses; wrap third-party canvases in an error boundary."],
+  ["Folder copies doubled the corpus", "Enron stores one email in several folders, each with its own Message-ID.", "Identify content by a hash of sender, date, subject and body."],
+  ["Liquibase checksum mismatch", "An applied changeset was edited, even just a comment.", "Never edit applied changesets; add a new one."],
+  ["Terminal commands failed on paste", "Inline # comments in a pasted zsh block became arguments.", "Give copyable commands without inline comments."],
+  ["Signed in with a role, not a user", "CASE_MANAGER was typed as the username.", "Show the demo users on the login screen and in the README: manager, counsel, reviewer, admin."],
+];
+$("#les").innerHTML = LESSONS.map(([t, w, r]) => `<article><h3 style="font-size:17px">${esc(t)}</h3><p class="what">${esc(w)}</p><p class="then">${esc(r)}</p></article>`).join("");
+
+const links = [...document.querySelectorAll("nav.scroll a")];
+if (CSS.supports("scroll-target-group: auto")) {
+  const sync = () => { const cur = document.querySelector("nav.scroll a:target-current"); links.forEach((l) => l.setAttribute("aria-current", l === cur ? "true" : "false")); };
+  sync(); document.addEventListener("scrollend", sync);
+} else {
+  const io = new IntersectionObserver((es) => es.forEach((en) => { if (!en.isIntersecting) return;
+    links.forEach((l) => { const on = l.getAttribute("href") === `#${en.target.id}`; l.classList.toggle("target-current", on); l.setAttribute("aria-current", on ? "true" : "false"); }); }),
+    { rootMargin: "-50% 0px -50% 0px" });
+  document.querySelectorAll("main section[id]").forEach((s) => io.observe(s));
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,69 @@
+# Local stack. Reads ../.env; container-to-container hosts are overridden below.
+#   docker compose -f deploy/compose.yml up --build            everything
+#   docker compose -f deploy/compose.yml up -d postgres neo4j  databases only (run services on your Mac)
+name: ontology-pipeline
+
+x-app-env: &app-env
+  env_file: ../.env
+  environment:
+    DB_HOST: postgres
+    DB_PORT: "5432"
+    NEO4J_URI: bolt://neo4j:7687
+    CASE_SERVICE_URL: http://case-service:8002
+    DATA_DIR: /data
+
+services:
+  postgres:
+    image: docker.io/pgvector/pgvector:pg17
+    environment:
+      POSTGRES_DB: ${DB_NAME:-ontology}
+      POSTGRES_USER: ${DB_USER:-ontology}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-ontology}
+    ports: ["127.0.0.1:${DB_PORT:-55432}:5432"]
+    volumes: [pg-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 3s
+      retries: 30
+
+  neo4j:
+    image: docker.io/library/neo4j:2026.10.1-community
+    environment:
+      NEO4J_AUTH: ${NEO4J_USER:-neo4j}/${NEO4J_PASSWORD:-ontology-neo4j}
+      NEO4J_server_memory_heap_max__size: 1G
+    ports: ["127.0.0.1:${NEO4J_HTTP_PORT:-17474}:7474", "127.0.0.1:${NEO4J_BOLT_PORT:-17687}:7687"]
+    volumes: [neo4j-data:/data]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:7474 >/dev/null || exit 1"]
+      interval: 5s
+      retries: 30
+
+  migrate:
+    build: ../db
+    <<: *app-env
+    depends_on: { postgres: { condition: service_healthy } }
+    restart: "no"
+
+  pipeline-api:
+    build: { context: .., dockerfile: services/pipeline/Dockerfile }
+    <<: *app-env
+    volumes: ["${DATA_DIR}:/data:ro"]
+    ports: ["127.0.0.1:8001:8001"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      neo4j: { condition: service_healthy }
+
+  case-service:
+    build: ../services/case-service
+    <<: *app-env
+    ports: ["127.0.0.1:8002:8002"]
+    depends_on: { migrate: { condition: service_completed_successfully } }
+
+  ui:
+    build: ../ui
+    ports: ["127.0.0.1:8080:8080"]
+    depends_on: [pipeline-api, case-service]
+
+volumes:
+  pg-data:
+  neo4j-data:

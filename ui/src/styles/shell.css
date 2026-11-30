@@ -1,0 +1,21 @@
+.skip { position: absolute; inset-inline-start: var(--space-3); inset-block-start: -3rem; z-index: 20; }
+.skip:focus { inset-block-start: var(--space-2); }
+
+.bar {
+  position: sticky; inset-block-start: 0; z-index: 10; display: flex; align-items: center; gap: var(--space-5);
+  block-size: var(--bar-height); padding-inline: var(--space-5); padding-block-start: env(safe-area-inset-top, 0px);
+  background: var(--surface); border-block-end: 1px solid var(--line);
+}
+.brand-word { font-weight: 680; letter-spacing: -0.01em; font-size: var(--text-lg); text-decoration: none; }
+.brand-word::before { content: ""; display: inline-block; inline-size: 0.7em; block-size: 0.7em; margin-inline-end: 0.45em;
+  border-radius: 50%; background: var(--mark); box-shadow: 0.42em 0 0 -0.14em var(--person), -0.42em 0 0 -0.14em var(--org);
+  vertical-align: 0.02em; }
+.bar nav { display: flex; gap: var(--space-1); }
+.bar nav a { position: relative; text-decoration: none; padding: 0.4rem 0.7rem; border-radius: var(--radius-sm); font-size: var(--text-sm); font-weight: 560; }
+.bar nav a[aria-current="page"] { background: var(--board); }
+.bar-user { margin-inline-start: auto; display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); }
+@media (hover: hover) and (pointer: fine) { .bar nav a:hover { background: var(--board); } }
+@media (width < 40rem) { .bar-user > span { display: none; } .bar { gap: var(--space-3); padding-inline: var(--space-3); } }
+
+main { padding: var(--space-4) clamp(var(--space-3), 2.5vw, var(--space-5)); }
+main:focus-visible { outline: none; }

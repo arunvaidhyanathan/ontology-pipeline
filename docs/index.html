@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ontology Pipeline docs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&family=Newsreader:ital,wght@0,400;1,400&display=swap">
+<style>
+/* VOICE: an engineer's field guide, plain and exact.
+   IDEA: the investigator's evidence board the app itself uses: dot-grid board, ink lines, highlighter marks.
+   PICTURE: the live architecture map; pick a journey and the wires it uses light up.
+   COLOUR and TYPE: board slate, ink, highlighter yellow; node colours from ontology/ediscovery.yaml. Instrument Sans, Newsreader for quotes.
+   LAYOUT: title band, map with a legend panel, then one band per question: ingest, drill-down, workflow, screens, data, run, code, status. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f3f5f8,#11161d);--board:light-dark(#e8ecf1,#18202a);--surface:light-dark(#fff,#1d2631);
+  --ink:light-dark(#18202b,#e6ebf1);--soft:light-dark(#475163,#a9b3c0);--line:light-dark(#d2d8e0,#2e3a48);--dot:light-dark(#b7c0cc,#33404f);
+  --mark:#ffd84d;--mark-ink:#18202b;--org:#6d5bd0;--person:#1f8fbf;--message:#d9822b;--thread:#8b97a8;--entity:#2f9e6e;--danger:light-dark(#b42318,#ff8a7a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,4.4vw,50px);letter-spacing:-.015em}h2{font-size:clamp(24px,2.6vw,32px)}h3{font-size:17px}
+p{margin:0;max-width:68ch;text-wrap:pretty}a{color:inherit}
+.band{padding:clamp(28px,4vw,60px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto;display:grid;gap:22px}
+.board{background-color:var(--board);background-image:radial-gradient(circle at 1px 1px,var(--dot) 1px,transparent 0);background-size:22px 22px}
+.lede{font-size:18px;color:var(--soft)}
+.docs{display:flex;flex-wrap:wrap;gap:6px}.docs a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface);text-decoration:none;font-weight:600;font-size:14px}.docs a[aria-current=page]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+@media(hover:hover) and (pointer:fine){.docs a:not([aria-current]):hover{background:var(--board)}}
+nav.scroll{display:flex;gap:4px;overflow-x:auto;padding:8px max(5vw,16px);background:var(--surface);border-block:1px solid var(--line)}
+nav.scroll a{flex:none;text-decoration:none;font-size:14px;font-weight:560;padding:10px 12px;border-radius:6px;min-height:44px;display:flex;align-items:center}
+nav.scroll a:active{background:var(--board)}
+@media(hover:hover) and (pointer:fine){nav.scroll a:hover{background:var(--board)}}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+html{scroll-padding-top:72px}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px}
+.two{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+figure{margin:0}figcaption{font-size:14px;color:var(--soft);margin-top:8px}
+svg.d{width:100%;height:auto;display:block;font-family:inherit}
+.seg{justify-self:start;display:inline-flex;flex-wrap:wrap;gap:2px;padding:3px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.seg label{position:relative}.seg input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.seg span{display:flex;align-items:center;min-height:38px;padding:0 14px;border-radius:5px;font-size:14px;font-weight:560}
+.seg input:checked+span{background:var(--ink);color:var(--bg)}.seg input:focus-visible+span{outline:2px solid var(--ink);outline-offset:1px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:2px 10px;border-radius:99px;background:var(--board)}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--c,var(--soft));flex:none}
+mark{background:var(--mark);color:var(--mark-ink);border-radius:2px;padding:0 2px}
+/* architecture */
+.node rect{fill:var(--surface);stroke:var(--line);stroke-width:1.5}.node text{fill:var(--ink);font-size:15px;font-weight:650;text-anchor:middle}
+.node .sub{font-size:12px;font-weight:400;fill:var(--soft)}.node .bar{stroke:none}
+.node{cursor:pointer}.node:focus-visible rect{stroke:var(--ink);stroke-width:2.5}.node[data-on] rect{stroke:var(--ink);stroke-width:2.5}
+.wire{fill:none;stroke:var(--dot);stroke-width:2}.wire-label{font-size:12px;fill:var(--soft);text-anchor:middle;paint-order:stroke;stroke:var(--board);stroke-width:4px}
+svg[data-path] .wire{opacity:.25}svg[data-path] .wire-label{opacity:.25}
+svg[data-path] .wire.lit{opacity:1;stroke:var(--ink);stroke-width:3}svg[data-path] .wire-label.lit{opacity:1;fill:var(--ink);font-weight:650}
+.arrow{fill:currentColor}
+.steps{margin:0;padding-left:22px;display:grid;gap:8px;font-size:15px}.steps li::marker{font-weight:700}
+.legend dt{font-weight:650}.legend dd{margin:0 0 10px;color:var(--soft);font-size:15px}
+/* pipeline */
+.flow{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;position:relative}
+.stage{padding:14px 14px 14px 0;border-top:4px solid var(--c,var(--ink));display:grid;gap:4px;align-content:start}
+.stage b{font-size:clamp(22px,2.4vw,32px);font-variant-numeric:tabular-nums;white-space:nowrap}
+.stage span{font-size:14px;color:var(--soft)}.stage em{font-style:normal;font-size:12px;font-weight:650}
+@media(max-width:820px){.flow{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:14px}}
+/* screenshots with marks */
+.shot{position:relative;border-radius:10px;overflow:clip;border:1px solid var(--line);background:var(--surface)}
+.shot img{display:block;width:100%;height:auto}
+.pin{position:absolute;translate:-50% -50%;width:30px;height:30px;border-radius:50%;background:var(--mark);color:var(--mark-ink);
+  font-weight:750;font-size:14px;display:grid;place-items:center;border:2px solid #18202b;box-shadow:0 0 0 4px rgb(255 216 77/.35);cursor:help}
+.pin span{position:absolute;bottom:calc(100% + 8px);left:50%;translate:-50% 0;width:max-content;max-width:240px;background:#18202b;color:#fff;
+  font-size:13px;font-weight:500;line-height:1.35;padding:7px 10px;border-radius:6px;opacity:0;pointer-events:none;transition:opacity .15s}
+.pin:focus-visible span,.pin:focus span{opacity:1}
+@media(hover:hover) and (pointer:fine){.pin:hover span{opacity:1}}
+.notes{margin:0;padding-left:22px;display:grid;gap:6px;font-size:15px}.notes li::marker{font-weight:750}
+.tabs [role=tabpanel][hidden]{display:none}
+.gallery{display:grid;grid-auto-flow:column;grid-auto-columns:min(88%,760px);gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px;overscroll-behavior-x:contain}
+.gallery>figure{scroll-snap-align:start}
+.gnav{display:flex;gap:8px}
+button.b{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--surface);font:inherit;font-weight:560;color:inherit;cursor:pointer}
+button.b:active{transform:scale(.97)}
+/* lifecycle */
+.st circle{fill:var(--surface);stroke:var(--ink);stroke-width:2}.st text{fill:var(--ink);font-size:13px;font-weight:650;text-anchor:middle}
+.gate rect{fill:var(--bg);stroke:var(--dot);stroke-dasharray:4 3}.gate text{font-size:11px;fill:var(--soft);text-anchor:middle}.gate .w{fill:var(--ink);font-weight:650}
+.loop{fill:none;stroke:var(--message);stroke-width:2;stroke-dasharray:5 4}.loop-t{font-size:11px;fill:var(--message);font-weight:650;text-anchor:middle}
+/* tables, code */
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--soft);font-weight:600}td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+pre{margin:0;background:#18202b;color:#e6ebf1;border-radius:10px;padding:16px;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-x:auto}
+.codehead{display:flex;justify-content:space-between;align-items:center;gap:10px}
+details{border-top:1px solid var(--line);padding:10px 0}details summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}
+details[open] summary{margin-bottom:8px}
+.ok{--c:var(--entity)}.warn{--c:var(--message)}.no{--c:var(--danger)}
+.tree{font:14px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre;overflow-x:auto;margin:0}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.small{font-size:14px;color:var(--soft)}
+footer{font-size:14px;color:var(--soft)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;font-weight:600}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band board">
+  <div class="wrap">
+    <nav class="docs" aria-label="Documentation"><a href="index.html" aria-current="page">Overview</a><a href="architecture.html">Architecture</a><a href="developer-manifesto.html">Developer manifesto</a></nav>
+    <h1>Ontology Pipeline</h1>
+    <p class="lede">An e-discovery proof of concept. A mailbox collection goes in; a case with a workflow, a searchable store and a graph you can walk down from organizations to people, messages and the names inside them comes out.</p>
+    <div class="two">
+      <figure class="panel" style="padding:12px">
+        <div class="seg" role="radiogroup" aria-label="Show a journey through the system" id="paths">
+          <label><input type="radio" name="p" value="" checked><span>All wiring</span></label>
+          <label><input type="radio" name="p" value="signin"><span>Sign in</span></label>
+          <label><input type="radio" name="p" value="ingest"><span>Ingest</span></label>
+          <label><input type="radio" name="p" value="drill"><span>Drill down</span></label>
+          <label><input type="radio" name="p" value="workflow"><span>Workflow</span></label>
+        </div>
+        <svg class="d" id="arch" viewBox="0 0 980 470" role="img" aria-label="Architecture: React UI behind an nginx proxy calls pipeline-api (Python) and case-service (Spring Boot). pipeline-api runs the Rust parser and writes PostgreSQL with pgvector and Neo4j, and calls Gemini. case-service runs Flowable on PostgreSQL." style="color:var(--soft);margin-top:10px"></svg>
+        <figcaption>Click a box for what it does. Pick a journey to light up the wires it uses.</figcaption>
+      </figure>
+      <aside class="panel" aria-live="polite" id="archinfo"></aside>
+    </div>
+  </div>
+</header>
+
+<nav class="scroll" aria-label="Sections">
+  <a href="#ingest">Ingest</a><a href="#drill">Drill-down</a><a href="#workflow">Workflow</a><a href="#screens">Screens</a>
+  <a href="#data">Data model</a><a href="#run">Run it</a><a href="#code">Code map</a><a href="#status">Status</a><a href="#sources">Sources</a>
+</nav>
+
+<section class="band" id="ingest">
+  <div class="wrap">
+    <h2>Ingest turned 18,327 mail files into one graph</h2>
+    <p>Measured on four Enron mailboxes (lay-k, skilling-j, lavorato-j, delainey-d) in this build. Hover a stage for what happens there.</p>
+    <div class="flow" id="flow"></div>
+    <p class="small">Copies of the same email sit in several folders (inbox, all_documents, discussion_threads), each with its own Message-ID. The parser hashes sender, date, subject and body, so 8,341 copies collapse into the message they repeat. No Gemini key was set for this run, so entities came from spaCy and no vectors were written; with a key, every message also gets a 768-dimension embedding.</p>
+    <p class="small">While a run works, the case overview shows a progress bar fed by <code>docs.ingest_runs</code>: parse to 5%, entities and vectors to 85% (files read out of the total), then six graph steps to 100%, with an estimated time left.</p>
+  </div>
+</section>
+
+<section class="band board" id="drill">
+  <div class="wrap">
+    <h2>Four levels, one double-click each</h2>
+    <div class="seg" role="tablist" aria-label="Drill-down level">
+      <label><input type="radio" name="lvl" value="0" checked><span>1 Organizations</span></label>
+      <label><input type="radio" name="lvl" value="1"><span>2 to 4 Person and entities</span></label>
+      <label><input type="radio" name="lvl" value="2"><span>3 and 4 One message</span></label>
+    </div>
+    <div class="two">
+      <div class="shot" id="drillshot"></div>
+      <div class="panel"><h3 id="drilltitle"></h3><ol class="notes" id="drillnotes" style="margin-top:12px"></ol></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="workflow">
+  <div class="wrap">
+    <h2>The case lifecycle is C.L.U.E.'s BPMN, run by Flowable 8</h2>
+    <p>Same <code>case-lifecycle.bpmn20.xml</code>, with candidate groups renamed to this project's roles. The pipeline moves the case forward with two messages; people move it with tasks.</p>
+    <figure class="panel">
+      <svg class="d" viewBox="0 0 980 320" role="img" aria-label="States draft, open, collecting, review, closed, archived. Gates: case manager approves legal basis, pipeline sends SourceStarted, case manager confirms collection after IngestionCompleted, counsel signs off, case manager closes and archives. Collect more loops to waiting for a source; reopen loops back to collecting; reject closes the case." style="color:var(--ink)">
+        <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+        <marker id="ahm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#d9822b"/></marker></defs>
+        <g id="life"></g>
+      </svg>
+      <figcaption>Dashed boxes are gates: who acts, and what they do. Orange arcs are the loops in the BPMN.</figcaption>
+    </figure>
+    <div class="grid3">
+      <div class="panel"><h3>Roles from Liquibase</h3><p class="small" style="margin-top:6px">ADMIN, CASE_MANAGER, COUNSEL, REVIEWER, VIEWER live in <code>app.roles</code>. A new role is a new changeset.</p></div>
+      <div class="panel"><h3>One token, two services</h3><p class="small" style="margin-top:6px">pipeline-api signs an HS256 JWT with a <code>roles</code> claim; Spring Security verifies it with the same <code>JWT_SECRET</code>.</p></div>
+      <div class="panel"><h3>Signals, not polling</h3><p class="small" style="margin-top:6px">Ingest start and finish post SourceStarted and IngestionCompleted with a short-lived SYSTEM token.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band board" id="screens">
+  <div class="wrap">
+    <div class="codehead"><h2>Every screen, marked</h2>
+      <div class="gnav"><button class="b" id="prev" aria-label="Previous screen">Previous</button><button class="b" id="next" aria-label="Next screen">Next</button></div></div>
+    <div class="gallery" id="gallery" tabindex="0" aria-label="Screenshots"></div>
+    <p class="small">Real screenshots of this build, taken in headless Chrome against the ingested Enron data. Hover or focus a yellow pin for its note.</p>
+  </div>
+</section>
+
+<section class="band" id="data">
+  <div class="wrap">
+    <h2>PostgreSQL is the record; Neo4j is the map</h2>
+    <p>Everything is written to PostgreSQL first. The graph is rebuilt from it after each ingest, so the two never disagree.</p>
+    <div class="seg" role="radiogroup" aria-label="Store">
+      <label><input type="radio" name="store" value="pg" checked><span>PostgreSQL schemas</span></label>
+      <label><input type="radio" name="store" value="neo"><span>Neo4j graph</span></label>
+    </div>
+    <div id="store"></div>
+  </div>
+</section>
+
+<section class="band board" id="run">
+  <div class="wrap">
+    <h2>Six commands on a Mac</h2>
+    <div class="two">
+      <div>
+        <div class="codehead"><h3>Local</h3><button class="b" data-copy="cmds">Copy</button></div>
+        <pre id="cmds" style="margin-top:8px">make doctor     # checks Docker, Rust, Node, JDK 25, Maven and free ports
+make env        # .env from .env.example: set DATA_DIR and GEMINI_API_KEY
+make setup      # Python venv, Rust parser, UI packages
+make infra      # PostgreSQL (pgvector) and Neo4j in containers
+make migrate    # Liquibase: schemas, tables, roles, demo users
+make dev        # API :8001, case-service :8002, UI http://localhost:5173</pre>
+        <p class="small" style="margin-top:10px">Sign in as <code>manager</code> / <code>Passw0rd!</code>. Already have the databases? Skip <code>make infra</code> and set <code>DB_*</code> and <code>NEO4J_*</code>.</p>
+        <details><summary>Everything in containers</summary><pre>make up         # UI on http://localhost:8080</pre></details>
+        <details><summary>OpenShift</summary><pre>make build-images        # push the four images to your registry
+oc apply -k deploy/openshift/dev-databases   # optional, dev only
+oc apply -k deploy/openshift</pre><p class="small" style="margin-top:8px">Images run as a random UID in group 0. Secrets go in <code>ontology-secrets</code>; the <code>migrate</code> Job runs Liquibase.</p></details>
+      </div>
+      <div class="panel">
+        <h3>One .env for everything</h3>
+        <table class="stack" style="margin-top:8px"><thead><tr><th>Name</th><th>What</th></tr></thead><tbody id="envrows"></tbody></table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="code">
+  <div class="wrap">
+    <h2>Each folder does one job</h2>
+    <div class="grid3" id="codemap"></div>
+    <p class="small">The <a href="architecture.html">architecture page</a> maps the same folders from the code itself, with graphify and codegraph: module dependencies, 36 routes, the ingest call path and design findings.</p>
+    <details><summary>Open-source parts and why they were picked</summary><table class="stack"><thead><tr><th>Need</th><th>Chosen</th><th>Compared with</th></tr></thead><tbody id="oss"></tbody></table></details>
+  </div>
+</section>
+
+<section class="band board" id="status">
+  <div class="wrap">
+    <h2>What ran in this build, and what still needs your machine</h2>
+    <table class="stack panel" style="padding:0"><thead><tr><th>Part</th><th>State</th><th>Evidence</th></tr></thead><tbody id="statusrows"></tbody></table>
+  </div>
+</section>
+
+<section class="band" id="sources">
+  <div class="wrap">
+    <h2>Sources</h2>
+    <ul id="srcs" style="margin:0;padding-left:20px;display:grid;gap:6px"></ul>
+    <footer>ontology-pipeline docs, built with the code on 29 Nov 2026. Counts are from this build's ingest run.</footer>
+  </div>
+</section>
+
+<script>
+{
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ---------- architecture ---------- */
+const N = {
+  ui:{x:30,y:200,w:150,h:76,t:"React UI",s:"TypeScript, reagraph",c:"#ffd84d",info:"Login, cases, workflow, ingest, graph explorer (reagraph WebGL, graphology store), search, ontology. Built with Vite; served by nginx in containers."},
+  px:{x:230,y:200,w:130,h:76,t:"Proxy",s:"nginx / Vite",c:"#8b97a8",info:"One origin for the browser. /api/v1 goes to pipeline-api, /api to case-service. Upstreams come from env."},
+  api:{x:430,y:110,w:180,h:84,t:"pipeline-api",s:"Python 3.13, FastAPI",c:"#1f8fbf",info:"Login and JWT, ingest orchestration, graph drill-down, search, ontology. Modules: auth, ingest, graph, search, ontology, llm, events."},
+  cs:{x:430,y:300,w:180,h:84,t:"case-service",s:"Java 25, Spring Boot 4",c:"#6d5bd0",info:"Cases and the lifecycle on Flowable 8 (BPMN from C.L.U.E.). Verifies the JWT as an OAuth2 resource server. Records every step in app.case_events."},
+  mp:{x:430,y:14,w:180,h:62,t:"mailparse",s:"Rust, mail-parser",c:"#d9822b",info:"Walks the maildir in parallel and writes one JSON line per message. Parsed 18,327 files in 0.3 s here. Content hash makes folder copies one message."},
+  md:{x:230,y:14,w:130,h:62,t:"Maildir",s:"DATA_DIR",c:"#8b97a8",info:"Enron layout: one folder per mailbox, RFC 5322 files. Mounted read-only into the pipeline container."},
+  pg:{x:720,y:300,w:200,h:84,t:"PostgreSQL",s:"pgvector, full text",c:"#2f9e6e",info:"Schemas app (users, roles, cases), docs (messages, entities, chunks with vector(768)), flowable (engine tables). Created by Liquibase."},
+  neo:{x:720,y:110,w:200,h:84,t:"Neo4j",s:"Community edition",c:"#2f9e6e",info:"Case graph: Organization, Person, Message, Thread, Entity. Rebuilt from PostgreSQL after every ingest with batched UNWIND MERGE."},
+  gem:{x:720,y:14,w:200,h:62,t:"Gemini",s:"OpenAI-compatible API",c:"#c2417a",info:"Optional. gemini-embedding-001 for vectors (cut to 768 and re-normalised); gemini-3.8-flash with JSON schema output for entities when NER_PROVIDER=gemini."},
+  lb:{x:720,y:400,w:200,h:56,t:"Liquibase",s:"migrate job",c:"#8b97a8",info:"db/changelog: schemas, tables, roles and demo users. Runs once locally (make migrate) or as an OpenShift Job."},
+};
+const W = [
+  ["ui","px","HTTPS /api",["signin","drill","workflow"]],
+  ["px","api","/api/v1",["signin","ingest","drill"]],
+  ["px","cs","/api",["workflow"]],
+  ["md","mp","reads",["ingest"]],
+  ["api","mp","spawns",["ingest"]],
+  ["api","neo","MERGE graph",["ingest","drill"]],
+  ["api","gem","NER, vectors",["ingest"]],
+  ["api","pg","SQL",["signin","ingest","drill"]],
+  ["api","cs","signals (SYSTEM JWT)",["ingest"]],
+  ["cs","pg","cases, Flowable",["workflow"]],
+  ["lb","pg","schemas",[]],
+];
+const PATHS = {
+  "":["The whole POC","Three services, two stores, one optional LLM. Click any box."],
+  signin:["Sign in",["UI posts username and password to /api/v1/auth/login.","pipeline-api checks the bcrypt hash in app.users and loads roles.","It returns an HS256 JWT; both services trust it."]],
+  ingest:["Ingest a mailbox",["Case manager picks mailboxes and starts a run.","pipeline-api signals SourceStarted; the case moves to Collecting.","mailparse turns the maildir into JSON lines.","Messages, entities (spaCy or Gemini) and vectors go to PostgreSQL.","The graph is projected into Neo4j.","IngestionCompleted creates the Confirm collection task."]],
+  drill:["Drill down",["The explorer loads the top organizations.","Each double-click asks /graph/expand for one node's neighbours.","Neo4j answers; message bodies come from PostgreSQL."]],
+  workflow:["Move the case",["The UI reads /api/cases/{id}/workflow.","case-service asks Flowable for open tasks and the role each needs.","Completing a task writes app.case_events and advances the BPMN."]],
+};
+const arch = $("#arch");
+const ctr = (n) => [n.x + n.w / 2, n.y + n.h / 2];
+function edgePts(a, b) {
+  const [ax, ay] = ctr(a), [bx, by] = ctr(b);
+  const clip = (n, x, y, tx, ty) => { const dx = tx - x, dy = ty - y; const s = Math.min(Math.abs((n.w / 2 + 4) / (dx || 1e-9)), Math.abs((n.h / 2 + 4) / (dy || 1e-9))); return [x + dx * s, y + dy * s]; };
+  return [...clip(a, ax, ay, bx, by), ...clip(b, bx, by, ax, ay)];
+}
+arch.innerHTML = `<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="arrow" d="M0 0L10 5L0 10z"/></marker></defs>` +
+  W.map(([a, b, label, paths], i) => {
+    const [x1, y1, x2, y2] = edgePts(N[a], N[b]);
+    const lx = (x1 + x2) / 2, ly = (y1 + y2) / 2 - 6;
+    return `<line class="wire" data-p="${paths.join(" ")}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" marker-end="url(#arr)"/>
+      <text class="wire-label" data-p="${paths.join(" ")}" x="${lx}" y="${ly}">${esc(label)}</text>`;
+  }).join("") +
+  Object.entries(N).map(([k, n]) => `<g class="node" data-k="${k}" tabindex="0" role="button" aria-label="${esc(n.t)}: ${esc(n.s)}">
+    <rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="10"/>
+    <rect class="bar" x="${n.x}" y="${n.y}" width="7" height="${n.h}" rx="3" style="fill:${n.c}"/>
+    <text x="${n.x + n.w / 2 + 3}" y="${n.y + n.h / 2 - 3}">${esc(n.t)}</text>
+    <text class="sub" x="${n.x + n.w / 2 + 3}" y="${n.y + n.h / 2 + 14}">${esc(n.s)}</text></g>`).join("");
+const info = $("#archinfo");
+function showPath(p) {
+  if (p) arch.dataset.path = p; else delete arch.dataset.path;
+  arch.querySelectorAll("[data-p]").forEach((el) => el.classList.toggle("lit", !!p && el.dataset.p.split(" ").includes(p)));
+  const [title, body] = PATHS[p];
+  info.innerHTML = `<h3>${esc(title)}</h3>` + (Array.isArray(body) ? `<ol class="steps" style="margin-top:12px">${body.map((s) => `<li>${esc(s)}</li>`).join("")}</ol>` : `<p class="small" style="margin-top:8px">${esc(body)}</p>`) +
+    `<dl class="legend" style="margin-top:16px"><dt>Ports</dt><dd>UI 5173 (dev) or 8080, pipeline-api 8001, case-service 8002, PostgreSQL 55432, Neo4j bolt 17687 and browser 17474 (set in .env).</dd></dl>`;
+}
+function showNode(k) {
+  arch.querySelectorAll(".node").forEach((g) => g.toggleAttribute("data-on", g.dataset.k === k));
+  const n = N[k];
+  info.innerHTML = `<span class="chip" style="--c:${n.c}"><span class="dot"></span>${esc(n.s)}</span><h3 style="margin-top:10px">${esc(n.t)}</h3><p class="small" style="margin-top:8px">${esc(n.info)}</p>`;
+}
+arch.addEventListener("click", (e) => { const g = e.target.closest(".node"); if (g) showNode(g.dataset.k); });
+arch.addEventListener("keydown", (e) => { const g = e.target.closest(".node"); if (g && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); showNode(g.dataset.k); } });
+$("#paths").addEventListener("change", (e) => showPath(e.target.value));
+showPath("");
+
+/* ---------- ingest flow (numbers from this build's run) ---------- */
+const FLOW = [
+  ["18,327","mail files read","Rust mailparse, 0.3 s","var(--message)","Every file under the four mailbox folders, dotfiles skipped."],
+  ["9,986","unique messages","after content dedupe","var(--message)","Hash of sender, date, subject and body. 8,341 folder copies dropped."],
+  ["19,235","named entities","spaCy en_core_web_sm","var(--entity)","Organizations 8,861, people 6,886, places 1,594, amounts 1,205, products 407, events 174, laws 108."],
+  ["46,315","entity mentions","message to entity links","var(--entity)","At most 15 per message, after quoted replies and forwards are cut."],
+  ["45,746","graph nodes","Neo4j projection","var(--person)","2,353 organizations, 13,040 people, 9,986 messages, 1,132 threads, 19,235 entities."],
+  ["187,008","graph relations","8 relation types","var(--org)","RECEIVED 67,606, MENTIONS 46,315, EMAILED 30,860, WORKS_AT 13,040, SENT 9,985, CO_MENTIONED 9,880, COMMUNICATES 4,988, IN_THREAD 4,334."],
+];
+$("#flow").innerHTML = FLOW.map(([n, l, by, c, more]) => `<div class="stage" style="--c:${c}" title="${esc(more)}" tabindex="0"><b>${n}</b><span>${esc(l)}</span><em>${esc(by)}</em></div>`).join("");
+
+/* ---------- drill-down screenshots with pins ---------- */
+const pin = (x, y, n, t) => `<button class="pin" style="left:${x}%;top:${y}%" aria-label="Note ${n}: ${esc(t)}">${n}<span>${esc(t)}</span></button>`;
+const LEVELS = [
+  { img: "img/graph1.webp", title: "Organizations: who writes to whom, by domain", alt: "Graph of 40 email domains linked by message volume",
+    pins: [[46.4, 61.4, "enron.com is the largest node: size is message volume"], [5.5, 27, "The drill trail starts at level 1"], [16, 16, "Find any person, firm or entity in the case"], [39, 16, "Colour by type or by Louvain cluster"]] },
+  { img: "img/graph2.webp", title: "Jeff Skilling: correspondents and the entities he names", alt: "Skilling at the centre with blue correspondents and green named entities",
+    pins: [[9.5, 40, "Each step you took; click one to jump back to it"], [45.9, 58, "Selected node: neighbours stay lit, the rest dims"], [83, 44.8, "Drill by correspondents, entities named or messages"], [64.5, 40, "Green: entities from his messages, like Houston and SRS"]] },
+  { img: "img/graph3.webp", title: "One message: sender, recipients, entities and the text", alt: "A message node with its sender, recipient and entities, body shown in the inspector",
+    pins: [[39.7, 60.7, "The message node sits on level 3"], [25.5, 58.8, "Entities spaCy found in its body"], [85, 76, "Body from PostgreSQL, set in a serif for reading"], [11, 46, "Trail: organization, person, then this message"]] },
+];
+function showLevel(i) {
+  const L = LEVELS[i];
+  $("#drillshot").innerHTML = `<img src="${L.img}" alt="${esc(L.alt)}" width="1600" height="1000">` + L.pins.map((p, j) => pin(p[0], p[1], j + 1, p[2])).join("");
+  $("#drilltitle").textContent = L.title;
+  $("#drillnotes").innerHTML = L.pins.map((p) => `<li>${esc(p[2])}</li>`).join("");
+}
+document.querySelectorAll('input[name=lvl]').forEach((r) => r.addEventListener("change", () => showLevel(+r.value)));
+showLevel(0);
+
+/* ---------- lifecycle ---------- */
+const S = ["Draft", "Open", "Collecting", "Review", "Closed", "Archived"];
+const G = [["Case manager", "Approve legal basis"], ["Pipeline", "SourceStarted"], ["Case manager", "Confirm collection"], ["Counsel", "Sign off"], ["Case manager", "Close, archive"]];
+const sx = (i) => 70 + i * 168;
+$("#life").innerHTML =
+  S.map((s, i) => (i < S.length - 1 ? `<line x1="${sx(i) + 18}" y1="110" x2="${sx(i + 1) - 20}" y2="110" stroke="currentColor" stroke-width="2" marker-end="url(#ah)"/>` : "")).join("") +
+  S.map((s, i) => `<g class="st"><circle cx="${sx(i)}" cy="110" r="16"/><text x="${sx(i)}" y="150">${s}</text></g>`).join("") +
+  G.map(([w, a], i) => `<g class="gate"><rect x="${sx(i) + 22}" y="44" width="124" height="40" rx="6"/><text class="w" x="${sx(i) + 84}" y="61">${esc(w)}</text><text x="${sx(i) + 84}" y="76">${esc(a)}</text></g>`).join("") +
+  `<path class="loop" d="M ${sx(2) - 6} 127 C ${sx(2) - 60} 200, ${sx(2) + 50} 200, ${sx(2) + 6} 128" marker-end="url(#ahm)"/><text class="loop-t" x="${sx(2) - 64}" y="196">collect more</text>
+   <path class="loop" d="M ${sx(3)} 128 C ${sx(3) - 20} 210, ${sx(2) + 70} 210, ${sx(2) + 14} 126" marker-end="url(#ahm)"/><text class="loop-t" x="${(sx(2) + sx(3)) / 2 + 20}" y="214">reopen (reason required)</text>
+   <path class="loop" d="M ${sx(0) + 8} 127 C ${sx(0) + 90} 300, ${sx(4) - 90} 300, ${sx(4) - 8} 127" marker-end="url(#ahm)"/><text class="loop-t" x="${(sx(0) + sx(4)) / 2}" y="292">reject (reason required)</text>`;
+
+/* ---------- screens gallery ---------- */
+const SCREENS = [
+  { img: "img/login.webp", t: "Sign in", pins: [[25, 60, "The four levels the graph is built on"], [74, 58, "Users and roles from Liquibase; demo users in dev"]] },
+  { img: "img/cases.webp", t: "Cases", pins: [[43, 22, "Status comes from the Flowable lifecycle"], [90, 10, "Only case managers see New case"]] },
+  { img: "img/overview.webp", t: "Case overview", pins: [[12.5, 28.8, "Gates name who acts; click for detail"], [10, 55, "Open task from Flowable, for your role"], [30, 90, "Ingest run: parse, entities and vectors, graph"], [67, 47.6, "History from app.case_events"]] },
+  { img: "img/search.webp", t: "Search", pins: [[46.5, 39.8, "Hits highlighted by PostgreSQL ts_headline"], [5, 25, "Sender and year facets narrow the list"], [84.5, 16.5, "Words, meaning (pgvector) or both"], [41.5, 28, "Says plainly when semantic search is off"]] },
+  { img: "img/ontology.webp", t: "Ontology", pins: [[54, 33.2, "Relations with live counts from Neo4j"], [63, 33.2, "Click a class for its key and relations"], [86.5, 60, "Entity kinds found in this case"]] },
+];
+const gal = $("#gallery");
+gal.innerHTML = SCREENS.map((s) => `<figure><div class="shot"><img src="${s.img}" alt="${esc(s.t)} screen" width="1600" height="1000" >${s.pins.map((p, j) => pin(p[0], p[1], j + 1, p[2])).join("")}</div><figcaption><b>${esc(s.t)}</b>. ${s.pins.map((p, j) => `${j + 1}: ${esc(p[2])}`).join("; ")}.</figcaption></figure>`).join("");
+const step = (d) => { const w = gal.firstElementChild.getBoundingClientRect().width + 16; gal.scrollBy({ left: d * w, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); };
+$("#prev").addEventListener("click", () => step(-1)); $("#next").addEventListener("click", () => step(1));
+gal.addEventListener("keydown", (e) => { if (e.key === "ArrowRight") step(1); if (e.key === "ArrowLeft") step(-1); });
+
+/* ---------- data model ---------- */
+const PG = [
+  ["app", "users, roles, user_roles, cases, case_events", "Who can do what, and every lifecycle step. Owned by Liquibase."],
+  ["docs", "ingest_runs, messages (tsvector), entities (trigram), message_entities, chunks (vector(768), HNSW)", "The record. Search runs here; the graph is built from here."],
+  ["flowable", "ACT_* engine tables", "Created and owned by Flowable; Liquibase only creates the schema."],
+];
+const NEO = [
+  ["Organization", "domain, people, messages", "WORKS_AT (from Person), COMMUNICATES (count)", "var(--org)"],
+  ["Person", "email, name, sent, received", "EMAILED (count, first, last), SENT", "var(--person)"],
+  ["Message", "subject, sentAt, from, recipients", "RECEIVED (to, cc, bcc), IN_THREAD, MENTIONS (count)", "var(--message)"],
+  ["Thread", "normalised subject, messages", "IN_THREAD (from Message)", "var(--thread)"],
+  ["Entity", "kind, name, mentions", "MENTIONS, CO_MENTIONED (count)", "var(--entity)"],
+];
+function showStore(v) {
+  $("#store").innerHTML = v === "pg"
+    ? `<table class="stack panel" style="padding:0"><thead><tr><th>Schema</th><th>Tables</th><th>Purpose</th></tr></thead><tbody>${PG.map((r) => `<tr><td><b>${r[0]}</b></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join("")}</tbody></table>`
+    : `<table class="stack panel" style="padding:0"><thead><tr><th>Label</th><th>Properties</th><th>Relations</th></tr></thead><tbody>${NEO.map((r) => `<tr><td><span class="chip" style="--c:${r[3]}"><span class="dot"></span>${r[0]}</span></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join("")}</tbody></table>
+       <p class="small" style="margin-top:8px">Every node has id (like person:jeff.skilling@enron.com), caseId, and uid = caseId|id with a unique constraint, which works on Community edition.</p>`;
+}
+document.querySelectorAll("input[name=store]").forEach((r) => r.addEventListener("change", () => showStore(r.value)));
+showStore("pg");
+
+/* ---------- env ---------- */
+const ENV = [["DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD", "PostgreSQL with pgvector"], ["NEO4J_URI, NEO4J_USER, NEO4J_PASSWORD", "Neo4j"],
+  ["JWT_SECRET", "32+ characters, shared by both services"], ["GEMINI_API_KEY", "Empty runs offline: spaCy, keyword search"],
+  ["GEMINI_CHAT_MODEL, GEMINI_EMBED_MODEL, EMBED_DIM", "Defaults gemini-3.8-flash, gemini-embedding-001, 768"],
+  ["NER_PROVIDER", "spacy or gemini"], ["DATA_DIR", "Your enron_maildir folder"], ["CORS_ORIGINS", "UI origin"]];
+$("#envrows").innerHTML = ENV.map((r) => `<tr><td><code>${esc(r[0])}</code></td><td>${esc(r[1])}</td></tr>`).join("");
+
+/* ---------- code map ---------- */
+const CODE = [
+  ["services/pipeline", "FastAPI, zhanymkanov layout", "src/main.py (create_app), api/v1.py, and one folder per module: auth, ingest, graph, search, ontology, llm (Gemini client and prompts), events (workflow signals). Each has router, schemas, service and, where it has SQL, repository.", "var(--person)"],
+  ["services/case-service", "Spring Boot 4, Flowable 8", "config (security), cases (repository, service), workflow (CaseState bean, TaskCatalog, WorkflowService), api (controller, errors). BPMN in resources/processes.", "var(--org)"],
+  ["services/mailparse", "Rust CLI", "One file: walk, parse in parallel with rayon, hash, write JSON lines.", "var(--message)"],
+  ["ui/src", "React feature folders", "components (shared), context (auth), features/{auth, cases, workflow, ingest, graph, search, ontology} each with components, hooks, services, types, and pages, services/http.ts, styles.", "#c2417a"],
+  ["db, graphdb, ontology", "Schema as code", "Liquibase changelog, Neo4j constraints, the ontology YAML the UI and API share.", "var(--entity)"],
+  ["deploy", "Compose and OpenShift", "compose.yml for a Mac; Kustomize manifests with ConfigMap, Secret, migrate Job, Deployments, Route.", "var(--thread)"],
+];
+$("#codemap").innerHTML = CODE.map(([p, k, d, c]) => `<div class="panel"><span class="chip" style="--c:${c}"><span class="dot"></span>${esc(k)}</span><h3 style="margin-top:10px"><code>${esc(p)}</code></h3><p class="small" style="margin-top:6px">${esc(d)}</p></div>`).join("");
+const OSS = [
+  ["Graph rendering", "reagraph 4 (WebGL, force, ForceAtlas2 and concentric layouts, clusters) + graphology Louvain", "Sigma.js (first version), Cytoscape (canvas, slows past ~10k elements), react-force-graph 3D"],
+  ["Mail parsing", "mail-parser (Stalwart), Rust", "Python email module (slower, looser on malformed Enron headers)"],
+  ["Workflow", "Flowable 8 (first release on Spring Boot 4)", "Flowable 7.x does not start on Spring Boot 4"],
+  ["Migrations", "Liquibase 5 official image + LPM PostgreSQL driver", "Flyway; Liquibase 5 no longer bundles drivers"],
+  ["Entities", "spaCy en_core_web_sm locally; Gemini structured output optional", "LLM-only (cost and time on 10k+ messages)"],
+  ["UI pattern", "Semantica Explorer's drill-down pattern (hop focus, trail)", "Open Ontologies Studio, TrustGraph workbench"],
+];
+$("#oss").innerHTML = OSS.map((r) => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join("");
+
+/* ---------- status ---------- */
+const STATUS = [
+  ["Liquibase changelog", "ok", "Ran", "6 changesets applied to PostgreSQL 16 + pgvector; 4 users with roles"],
+  ["Rust parser", "ok", "Ran", "18,327 files, 0 failures, 0.3 s; 9,986 unique messages"],
+  ["pipeline-api", "ok", "Tested", "9 integration tests pass on real PostgreSQL: login, roles, ingest, drill-down, search, ontology"],
+  ["React UI", "ok", "Ran", "Typecheck and build pass; every screen above captured from the running app"],
+  ["Neo4j writes and Cypher", "ok", "Ran on a Mac", "make infra and make dev on the developer's Mac; the expand query was rewritten with CALL subqueries after a Neo4j 5 grouping error"],
+  ["case-service (Java)", "ok", "Ran on a Mac", "JDK 25 and Maven on the Mac; login, case creation and workflow tasks used the real service. The build sandbox used the Python stand-in"],
+  ["Gemini calls", "ok", "Ran on a Mac", "Embeddings written with GEMINI_API_KEY set; semantic and hybrid search turn on with them"],
+  ["Graph explorer layouts", "ok", "Tested", "All 12 combinations of By type or By cluster with Force, Atlas and Rings, at overview and drilled level, with no page errors"],
+  ["Container images, OpenShift", "warn", "Written, not built", "Databases ran in containers via make infra; the four service images and the OpenShift manifests have not been built or applied yet. Run make up"],
+];
+$("#statusrows").innerHTML = STATUS.map(([p, c, s, e]) => `<tr><td><b>${esc(p)}</b></td><td><span class="chip ${c}"><span class="dot"></span>${esc(s)}</span></td><td>${esc(e)}</td></tr>`).join("");
+
+/* ---------- sources ---------- */
+const SRC = [
+  ["Flowable 8.0.0 release notes (Spring Boot 4, Jackson 3)", "https://github.com/flowable/flowable-engine/releases"],
+  ["Spring Boot 4.0 migration guide (renamed starters)", "https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide"],
+  ["Gemini OpenAI compatibility", "https://ai.google.dev/gemini-api/docs/openai"],
+  ["Liquibase Docker image (drivers via LPM)", "https://hub.docker.com/_/liquibase"],
+  ["reagraph", "https://reagraph.dev"],
+  ["graphify (code knowledge graph)", "https://github.com/Graphify-Labs/graphify"],
+  ["codegraph (symbol and call index)", "https://github.com/colbymchenry/codegraph"],
+  ["mail-parser crate", "https://docs.rs/mail-parser"],
+  ["FastAPI best practices (project layout)", "https://github.com/zhanymkanov/fastapi-best-practices"],
+  ["Enron email dataset (CMU)", "https://www.cs.cmu.edu/~enron/"],
+];
+$("#srcs").innerHTML = SRC.map(([t, u]) => `<li><a href="${esc(u)}">${esc(t)}</a></li>`).join("");
+
+document.querySelectorAll("[data-copy]").forEach((b) => b.addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText($("#" + b.dataset.copy).textContent); b.textContent = "Copied"; }
+  catch { b.textContent = "Select and copy"; }
+  setTimeout(() => (b.textContent = "Copy"), 1600);
+}));
+}
+</script>
+</body>
+</html>

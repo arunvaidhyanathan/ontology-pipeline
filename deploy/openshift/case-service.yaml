@@ -1,0 +1,24 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: case-service }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: case-service } }
+  template:
+    metadata: { labels: { app: case-service } }
+    spec:
+      containers:
+        - name: case-service
+          image: ontology-case-service
+          ports: [{ containerPort: 8002 }]
+          envFrom: [{ configMapRef: { name: ontology-config } }, { secretRef: { name: ontology-secrets } }]
+          readinessProbe: { httpGet: { path: /actuator/health/readiness, port: 8002 }, initialDelaySeconds: 10, periodSeconds: 10 }
+          livenessProbe: { httpGet: { path: /actuator/health/readiness, port: 8002 }, initialDelaySeconds: 40, periodSeconds: 20 }
+          resources: { requests: { cpu: 200m, memory: 512Mi }, limits: { memory: 1536Mi } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: case-service }
+spec:
+  selector: { app: case-service }
+  ports: [{ port: 8002, targetPort: 8002 }]

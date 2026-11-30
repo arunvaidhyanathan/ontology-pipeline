@@ -1,0 +1,4 @@
+# Throwaway databases for a dev namespace. Use managed PostgreSQL / Neo4j for anything shared.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources: [databases.yaml]

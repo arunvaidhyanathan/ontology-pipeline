@@ -1,0 +1,26 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: pipeline-api }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: pipeline-api } }
+  template:
+    metadata: { labels: { app: pipeline-api } }
+    spec:
+      containers:
+        - name: pipeline-api
+          image: ontology-pipeline-api
+          ports: [{ containerPort: 8001 }]
+          envFrom: [{ configMapRef: { name: ontology-config } }, { secretRef: { name: ontology-secrets } }]
+          readinessProbe: { httpGet: { path: /health, port: 8001 }, initialDelaySeconds: 10, periodSeconds: 10 }
+          livenessProbe: { httpGet: { path: /health, port: 8001 }, initialDelaySeconds: 40, periodSeconds: 20 }
+          resources: { requests: { cpu: 200m, memory: 512Mi }, limits: { memory: 1536Mi } }
+          volumeMounts: [{ name: maildata, mountPath: /data }]
+      volumes: [{ name: maildata, persistentVolumeClaim: { claimName: maildata } }]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: pipeline-api }
+spec:
+  selector: { app: pipeline-api }
+  ports: [{ port: 8001, targetPort: 8001 }]

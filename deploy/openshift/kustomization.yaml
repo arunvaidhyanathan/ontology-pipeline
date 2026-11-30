@@ -1,0 +1,17 @@
+# oc apply -k deploy/openshift          (app only; point DB_HOST / NEO4J_URI at your databases)
+# oc apply -k deploy/openshift/dev-databases   (optional: throwaway PostgreSQL + Neo4j for a dev namespace)
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+labels:
+  - pairs: { app.kubernetes.io/part-of: ontology-pipeline }
+resources:
+  - config.yaml
+  - migrate-job.yaml
+  - pipeline-api.yaml
+  - case-service.yaml
+  - ui.yaml
+images:
+  - { name: ontology-migrate, newName: image-registry.openshift-image-registry.svc:5000/ontology/migrate, newTag: latest }
+  - { name: ontology-pipeline-api, newName: image-registry.openshift-image-registry.svc:5000/ontology/pipeline-api, newTag: latest }
+  - { name: ontology-case-service, newName: image-registry.openshift-image-registry.svc:5000/ontology/case-service, newTag: latest }
+  - { name: ontology-ui, newName: image-registry.openshift-image-registry.svc:5000/ontology/ui, newTag: latest }

@@ -1,0 +1,39 @@
+# The same names as .env. Non-secrets here; secrets in the Secret (create it from your vault, not from git).
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: ontology-config }
+data:
+  DB_HOST: postgres
+  DB_PORT: "5432"
+  DB_NAME: ontology
+  NEO4J_URI: bolt://neo4j:7687
+  GEMINI_BASE_URL: https://generativelanguage.googleapis.com/v1beta/openai/
+  GEMINI_CHAT_MODEL: gemini-3.8-flash
+  GEMINI_EMBED_MODEL: gemini-embedding-001
+  EMBED_DIM: "768"
+  NER_PROVIDER: spacy
+  DATA_DIR: /data
+  CASE_SERVICE_URL: http://case-service:8002
+  CORS_ORIGINS: https://ontology.apps.example.com
+  LIQUIBASE_CONTEXTS: dev
+  LOG_LEVEL: INFO
+---
+apiVersion: v1
+kind: Secret
+metadata: { name: ontology-secrets }
+type: Opaque
+stringData:
+  DB_USER: ontology
+  DB_PASSWORD: change-me
+  NEO4J_USER: neo4j
+  NEO4J_PASSWORD: change-me
+  JWT_SECRET: change-me-to-a-long-random-string-of-32-plus-chars
+  GEMINI_API_KEY: ""
+---
+# Mail to ingest. Load it once with: oc cp <local maildir> <pipeline-api pod>:/data
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: maildata }
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: { requests: { storage: 10Gi } }

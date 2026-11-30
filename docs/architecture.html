@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ontology Pipeline: architecture from the code</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&display=swap">
+<style>
+/* Same board, ink and highlighter language as index.html. Every number on this page was produced by graphify 0.9.123
+   and codegraph 1.6.5 run over the 200 files git tracks (29 Nov 2026). */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f3f5f8,#11161d);--board:light-dark(#e8ecf1,#18202a);--surface:light-dark(#fff,#1d2631);
+  --ink:light-dark(#18202b,#e6ebf1);--soft:light-dark(#475163,#a9b3c0);--line:light-dark(#d2d8e0,#2e3a48);--dot:light-dark(#b7c0cc,#33404f);
+  --mark:#ffd84d;--mark-ink:#18202b;--ui:#c2417a;--py:#1f8fbf;--java:#6d5bd0;--rust:#d9822b;--ok:#2f9e6e;--warn:#d9822b;--danger:light-dark(#b42318,#ff8a7a)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.12;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,4.4vw,50px);letter-spacing:-.015em}h2{font-size:clamp(24px,2.6vw,32px)}h3{font-size:17px}
+p{margin:0;max-width:70ch;text-wrap:pretty}a{color:inherit}code{font:.92em ui-monospace,SFMono-Regular,Menlo,monospace}
+.band{padding:clamp(28px,4vw,60px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto;display:grid;gap:22px}
+.board{background-color:var(--board);background-image:radial-gradient(circle at 1px 1px,var(--dot) 1px,transparent 0);background-size:22px 22px}
+.lede{font-size:18px;color:var(--soft)}.small{font-size:14px;color:var(--soft)}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+section[tabindex]:focus{outline:none}
+.docs{display:flex;flex-wrap:wrap;gap:6px}
+.docs a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface);text-decoration:none;font-weight:600;font-size:14px}
+.docs a[aria-current=page]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+nav.scroll{display:flex;gap:4px;overflow-x:auto;padding:8px max(5vw,16px);background:var(--surface);border-block:1px solid var(--line);scroll-target-group:auto}
+nav.scroll a{flex:none;text-decoration:none;font-size:14px;font-weight:560;padding:10px 12px;border-radius:6px;min-height:44px;display:flex;align-items:center;border-bottom:3px solid transparent}
+nav.scroll a:is(:target-current,.target-current){border-bottom-color:var(--mark);font-weight:700}
+nav.scroll a:active{background:var(--board)}
+@media(hover:hover) and (pointer:fine){nav.scroll a:hover{background:var(--board)}.docs a:not([aria-current]):hover{background:var(--board)}}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px}
+.mapgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+@media(min-width:1500px){.mapgrid{grid-template-columns:minmax(0,1fr) 300px}}
+.two{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:20px;align-items:start}
+.half{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:2px 10px;border-radius:99px;background:var(--board)}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--c,var(--soft));flex:none}
+mark{background:var(--mark);color:var(--mark-ink);border-radius:2px;padding:0 2px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:14px;margin:14px 0 0}
+.stats div{border-top:4px solid var(--c,var(--ink));padding-top:8px}
+.stats b{display:block;font-size:clamp(24px,2.4vw,32px);font-variant-numeric:tabular-nums;line-height:1.1}
+.stats span{font-size:14px;color:var(--soft)}
+.bars{display:grid;gap:8px;margin-top:12px}
+.bars .row{display:grid;grid-template-columns:11em minmax(0,1fr) 4.5em;gap:10px;align-items:center;font-size:14px}
+.bars .track{height:14px;background:var(--board);border-radius:3px;overflow:hidden}
+.bars .fill{height:100%;background:var(--c);border-radius:3px}
+.bars .n{text-align:right;font-variant-numeric:tabular-nums;color:var(--soft)}
+.seg{justify-self:start;display:inline-flex;flex-wrap:wrap;gap:2px;padding:3px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.seg label{position:relative}.seg input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.seg span{display:flex;align-items:center;min-height:38px;padding:0 14px;border-radius:5px;font-size:14px;font-weight:560}
+.seg input:checked+span{background:var(--ink);color:var(--bg)}.seg input:focus-visible+span{outline:2px solid var(--ink);outline-offset:1px}
+/* module map */
+svg.d{width:100%;height:auto;display:block}
+.lane{fill:var(--bg);stroke:var(--line)}.lane-t{font-size:14px;font-weight:700;fill:var(--ink)}.lane-s{font-size:12px;fill:var(--soft)}
+.mod rect{fill:var(--surface);stroke:var(--line);stroke-width:1.5}.mod text{font-size:14px;font-weight:600;fill:var(--ink);text-anchor:middle;pointer-events:none}
+.mod{cursor:pointer}.mod:focus-visible rect,.mod[data-on] rect{stroke:var(--ink);stroke-width:2.5}
+.dep{fill:none;stroke:var(--soft);opacity:.28}.rt{fill:none;stroke:var(--ink);stroke-dasharray:6 5;opacity:.55}
+.rt-t{font-size:11px;fill:var(--soft);paint-order:stroke;stroke:var(--board);stroke-width:4px}
+svg[data-sel] .dep,svg[data-sel] .rt{opacity:.07}svg[data-sel] .mod:not([data-near]) {opacity:.35}
+svg[data-sel] .dep.out{opacity:.95;stroke:var(--py)}svg[data-sel] .dep.in{opacity:.95;stroke:var(--warn)}
+svg[data-sel] .rt.lit{opacity:1}
+.key{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--soft)}
+.key i{display:inline-block;width:22px;height:0;border-top:3px solid var(--c);vertical-align:middle;margin-right:6px}
+.key i.dash{border-top-style:dashed}
+/* tables */
+.table-wrap{overflow:auto;max-block-size:min(560px,80vh);container-type:inline-size;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:15px}
+caption{text-align:left;padding:12px 12px 4px;font-weight:650}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+thead th{position:sticky;inset-block-start:0;z-index:1;background:var(--surface);font-size:13px;color:var(--soft);font-weight:600}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.m{font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
+.verb{display:inline-block;min-width:3.6em;font:700 12px ui-monospace,monospace}
+@container (width < 600px){
+  table,thead,tbody,tr,th,td{display:block}thead{display:none}
+  tr{padding:8px 0;border-bottom:1px solid var(--line)}td{border:0;padding:3px 12px}
+  td[data-l]::before{content:attr(data-l) ": ";font-weight:600;color:var(--soft)}
+}
+.kinds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px;margin:10px 0 0}.kinds div{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}.kinds dd{margin:0;font-variant-numeric:tabular-nums;font-weight:600}
+.ok{--c:var(--ok)}.warn{--c:var(--warn)}.no{--c:var(--danger)}
+/* call flow */
+.calls{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.calls>li{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:14px;padding:12px 0;border-top:1px solid var(--line)}
+.calls b{font-size:14px}.calls .fn{display:flex;flex-wrap:wrap;gap:6px}
+.calls .fn code{background:var(--board);padding:2px 8px;border-radius:5px;font-size:13px}
+.calls .fn code[data-f]{position:relative}
+pre{margin:0;background:#18202b;color:#e6ebf1;border-radius:10px;padding:16px;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-x:auto}
+figure{margin:0}figcaption{font-size:14px;color:var(--soft);margin-top:8px}
+.shot{display:block;border-radius:10px;overflow:clip;border:1px solid var(--line)}.shot img{display:block;width:100%;height:auto}
+button.b{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--surface);font:inherit;font-weight:560;color:inherit;cursor:pointer}
+footer{font-size:14px;color:var(--soft)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<header class="band board">
+  <div class="wrap">
+    <nav class="docs" aria-label="Documentation"><a href="index.html">Overview</a><a href="architecture.html" aria-current="page">Architecture</a><a href="developer-manifesto.html">Developer manifesto</a></nav>
+    <h1>Architecture, read from the code</h1>
+    <p class="lede">Two open-source code graph tools were run over the 200 files git tracks. graphify groups the code into concept communities; codegraph indexes symbols, calls and routes. This page draws what they found, so the picture can be regenerated instead of redrawn by hand.</p>
+    <div class="half">
+      <div class="panel">
+        <span class="chip" style="--c:var(--py)"><span class="dot"></span>graphify 0.9.123, offline tree-sitter</span>
+        <div class="stats">
+          <div style="--c:var(--py)"><b>820</b><span>concept nodes</span></div>
+          <div style="--c:var(--py)"><b>1,969</b><span>edges</span></div>
+          <div style="--c:var(--py)"><b>39</b><span>communities</span></div>
+          <div style="--c:var(--ok)"><b>95%</b><span>edges extracted, 5% inferred</span></div>
+        </div>
+      </div>
+      <div class="panel">
+        <span class="chip" style="--c:var(--java)"><span class="dot"></span>codegraph 1.6.5, SQLite index</span>
+        <div class="stats">
+          <div style="--c:var(--java)"><b>137</b><span>files indexed</span></div>
+          <div style="--c:var(--java)"><b>1,448</b><span>symbols</span></div>
+          <div style="--c:var(--java)"><b>2,604</b><span>edges, 491 calls</span></div>
+          <div style="--c:var(--ok)"><b>0</b><span>circular imports</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<nav class="scroll" aria-label="Sections">
+  <a href="#size">Size</a><a href="#modules">Module map</a><a href="#communities">Communities</a><a href="#routes">API surface</a>
+  <a href="#ingest">Ingest call path</a><a href="#findings">Findings</a><a href="#regen">Regenerate</a>
+</nav>
+
+<main>
+<section class="band" id="size" tabindex="-1">
+  <div class="wrap">
+    <h2>Where the 6,199 lines live</h2>
+    <p>Lines per tracked folder (<code>git ls-files | xargs wc -l</code>). The UI and the Python pipeline are about the same size; the Rust parser is one file.</p>
+    <div class="two">
+      <div class="panel"><div class="bars" id="bars"></div></div>
+      <div class="panel">
+        <h3>Symbols by kind (codegraph)</h3>
+        <dl class="kinds" id="kinds"></dl>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band board" id="modules" tabindex="-1">
+  <div class="wrap">
+    <h2>Module map: who imports and calls whom</h2>
+    <p>Each line is a module-to-module dependency from codegraph's call, import, reference and instantiate edges, rolled up to folders. Line weight is the edge count. Dashed lines are runtime HTTP calls and the parser subprocess, which no static tool can see; they are drawn from the code that makes them.</p>
+    <div class="mapgrid">
+      <figure class="panel" style="padding:12px">
+        <svg class="d" id="map" viewBox="0 0 1180 600" role="group" aria-label="Module dependency map. Select a module to see what it depends on and what depends on it."></svg>
+        <figcaption class="key"><span><i style="--c:var(--py)"></i>depends on</span><span><i style="--c:var(--warn)"></i>used by</span><span><i class="dash" style="--c:var(--ink)"></i>runtime call</span><span>Click or press Enter on a module. Escape clears.</span></figcaption>
+      </figure>
+      <aside class="panel" id="modinfo" aria-live="polite"></aside>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="communities" tabindex="-1">
+  <div class="wrap">
+    <h2>39 communities, three islands</h2>
+    <p>graphify clusters nodes with Leiden community detection. Without being told, it separated the Python pipeline (top), the React UI (lower left) and the Java case-service (lower right): the services share no code, only HTTP contracts.</p>
+    <div class="two">
+      <figure>
+        <a class="shot" href="architecture/graphify-graph.html"><img src="img/graphify.webp" width="1160" height="900" alt="graphify force-directed graph of the codebase: a large Python cluster at the top, a UI cluster lower left and a Java cluster lower right"></a>
+        <figcaption>Open the <a href="architecture/graphify-graph.html">interactive graph</a> (works offline; search, filter by community, click a node for its file and line). Full text report: <a href="architecture/GRAPH_REPORT.md">GRAPH_REPORT.md</a>.</figcaption>
+      </figure>
+      <div class="panel">
+        <h3>Most connected nodes</h3>
+        <p class="small" style="margin-top:4px">graphify calls these god nodes: the abstractions everything else leans on.</p>
+        <table style="margin-top:8px"><thead><tr><th>Node and file</th><th class="n">Edges</th></tr></thead><tbody id="gods"></tbody></table>
+      </div>
+    </div>
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="comm-cap">
+      <table><caption id="comm-cap">Largest communities (names given by hand from their members; graphify ran with no LLM)</caption>
+      <thead><tr><th>Community</th><th>Service</th><th class="n">Nodes</th><th>Members include</th></tr></thead><tbody id="comms"></tbody></table>
+    </div>
+  </div>
+</section>
+
+<section class="band board" id="routes" tabindex="-1">
+  <div class="wrap">
+    <h2>API surface: 36 routes found</h2>
+    <p>codegraph recognises FastAPI decorators, Spring mappings and React Router paths. The test stub mirrors case-service route for route, which is what lets the UI run with no JVM.</p>
+    <div class="seg" role="radiogroup" aria-label="Filter routes" id="rfilter">
+      <label><input type="radio" name="rf" value="" checked><span>All</span></label>
+      <label><input type="radio" name="rf" value="ui"><span>UI pages</span></label>
+      <label><input type="radio" name="rf" value="py"><span>pipeline-api</span></label>
+      <label><input type="radio" name="rf" value="java"><span>case-service</span></label>
+      <label><input type="radio" name="rf" value="stub"><span>Test stub</span></label>
+    </div>
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="routes-cap">
+      <table><caption id="routes-cap"><span id="rcount"></span></caption>
+      <thead><tr><th>Method</th><th>Path</th><th>Defined in</th></tr></thead><tbody id="rrows"></tbody></table>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="ingest" tabindex="-1">
+  <div class="wrap">
+    <h2>Ingest call path: what <code>run()</code> calls</h2>
+    <p><code>codegraph callees run --file services/pipeline/src/ingest/service.py</code> returns 16 functions. Here they are in the order the run executes them, against the progress bar stages the UI shows.</p>
+    <div class="two">
+      <ol class="calls panel" id="calls" style="padding:4px 20px"></ol>
+      <div class="panel">
+        <h3>Blast radius of the graph layer</h3>
+        <p class="small" style="margin-top:6px"><code>codegraph impact GraphRepository</code></p>
+        <div class="stats">
+          <div style="--c:var(--warn)"><b>37</b><span>symbols affected</span></div>
+          <div style="--c:var(--warn)"><b>3</b><span>files: repository, service, router</span></div>
+        </div>
+        <p class="small" style="margin-top:12px">Changing the repository interface ripples straight up to the five graph endpoints: <code>overview</code>, <code>expand</code>, <code>node</code>, <code>path</code>, <code>find</code>. <code>codegraph affected services/pipeline/src/graph/repository.py</code> names the tests to rerun: <code>tests/conftest.py</code> and <code>tests/fakes/serve_offline.py</code>, which pull in <code>test_pipeline.py</code>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band board" id="findings" tabindex="-1">
+  <div class="wrap">
+    <h2>What the graphs say about the design</h2>
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="find-cap" style="max-block-size:none">
+      <table><caption id="find-cap">Findings, with the tool output behind each</caption>
+      <thead><tr><th>Finding</th><th>State</th><th>Evidence</th><th>What to do</th></tr></thead><tbody id="finds"></tbody></table>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="regen" tabindex="-1">
+  <div class="wrap">
+    <h2>Regenerate this page's data</h2>
+    <p>Both tools run locally with no API key. Their output folders are in <code>.gitignore</code>; only the published copies in <code>docs/architecture/</code> are committed.</p>
+    <div class="half">
+      <div>
+        <h3>graphify (official: Graphify-Labs/graphify, PyPI <code>graphifyy</code>)</h3>
+        <pre style="margin-top:8px">uv tool install graphifyy
+pip install "graphifyy[sql]"        # Liquibase SQL files
+GRAPHIFY_BACKEND=none graphify extract . --code-only
+graphify cluster-only .             # GRAPH_REPORT.md, graph.html
+graphify explain "GraphRepository"
+graphify path "run()" "Neo4jGraphRepository" --undirected</pre>
+        <p class="small" style="margin-top:8px"><code>.graphifyignore</code> leaves out deploy YAML, package and tsconfig files, whose keys otherwise become hundreds of nodes. Community names live in <code>graphify-out/.graphify_labels.json</code>.</p>
+      </div>
+      <div>
+        <h3>codegraph (official: colbymchenry/codegraph, npm)</h3>
+        <pre style="margin-top:8px">npm i -g @colbymchenry/codegraph
+codegraph init . --yes --local-only
+codegraph status .
+codegraph query "" --kind route --limit 60
+codegraph callees run --file services/pipeline/src/ingest/service.py
+codegraph impact GraphRepository
+git diff --name-only | codegraph affected --stdin
+codegraph cycles .</pre>
+        <p class="small" style="margin-top:8px">The module map rolls up <code>.codegraph/codegraph.db</code> (SQLite) edges by folder. <code>codegraph install</code> also wires it into Claude Code as an MCP server, if you want agents to use it.</p>
+      </div>
+    </div>
+    <footer>Generated 29 Nov 2026 from commit-ready source. Sources: <a href="https://github.com/Graphify-Labs/graphify">Graphify-Labs/graphify</a>, <a href="https://github.com/colbymchenry/codegraph">colbymchenry/codegraph</a>, <a href="https://github.com/visjs/vis-network">vis-network</a> (inlined in the interactive graph).</footer>
+  </div>
+</section>
+</main>
+
+<script type="module">
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ---------- size ---------- */
+const LINES = [["ui/src", 2306, "var(--ui)"], ["pipeline/src", 1844, "var(--py)"], ["case-service/src", 741, "var(--java)"], ["pipeline/tests", 520, "var(--py)"],
+  ["deploy", 281, "var(--soft)"], ["db/changelog", 182, "var(--ok)"], ["mailparse/src", 179, "var(--rust)"], ["ui/e2e", 146, "var(--ui)"]];
+const max = Math.max(...LINES.map((l) => l[1]));
+$("#bars").innerHTML = LINES.map(([n, v, c]) => `<div class="row"><code>${n}</code><div class="track"><div class="fill" style="--c:${c};width:${(v / max) * 100}%"></div></div><span class="n">${v.toLocaleString()}</span></div>`).join("");
+const KINDS = [["import", 470], ["function", 226], ["method", 142], ["property", 126], ["file", 125], ["constant", 87], ["variable", 74], ["class", 60], ["field", 57], ["route", 36], ["interface", 22], ["namespace", 13], ["type alias", 7], ["struct", 3]];
+$("#kinds").innerHTML = KINDS.map(([k, n]) => `<div><dt>${k}</dt><dd>${n}</dd></div>`).join("");
+
+/* ---------- module map ---------- */
+const LANES = [
+  { k: "ui", t: "React UI", s: "ui/src", x: 10, w: 420, c: "var(--ui)", rows: [["app"], ["pages"], ["auth", "cases", "workflow", "ingest"], ["graph", "search", "ontology"], ["components", "context", "utils"], ["services", "types"]] },
+  { k: "pipeline", t: "pipeline-api", s: "services/pipeline", x: 450, w: 440, c: "var(--py)", rows: [["main", "tests"], ["api"], ["auth", "ingest", "graph"], ["search", "ontology", "events", "llm"], ["graphdb", "database", "exceptions"], ["config"]] },
+  { k: "case", t: "case-service", s: "io.ontology.cases", x: 910, w: 140, c: "var(--java)", rows: [["config"], ["api"], ["workflow"], ["cases"], ["resources"]] },
+  { k: "mailparse", t: "mailparse", s: "Rust", x: 1068, w: 102, c: "var(--rust)", rows: [[], [], [], [], ["mailparse"]] },
+];
+const ABOUT = {
+  "ui/app": "App.tsx: routes, lazy graph page, query client.", "ui/pages": "One file per route; composes features.", "ui/auth": "Login form and session hook.",
+  "ui/cases": "Case list, status chip, new case dialog.", "ui/workflow": "Lifecycle gates, open tasks, history.", "ui/ingest": "Mailbox picker and the ingest progress bar.",
+  "ui/graph": "reagraph canvas, graphology store, drill trail, toolbar, inspector.", "ui/search": "Keyword, semantic and hybrid search with facets.",
+  "ui/ontology": "Class and relation view with live counts.", "ui/components": "Shared Dialog, Field, Spinner, AppShell.", "ui/context": "AuthContext: token, user, roles.",
+  "ui/utils": "Formatting helpers.", "ui/services": "http.ts: fetch wrapper, JWT header, 401 handling.", "ui/types": "API response types.",
+  "pipeline/main": "create_app, lifespan opens the PostgreSQL pool and Neo4j driver.", "pipeline/tests": "Integration tests and fakes (in-memory graph, case-service stub).",
+  "pipeline/api": "v1 router that mounts every module.", "pipeline/auth": "Login, bcrypt, HS256 JWT, role checks, user admin.",
+  "pipeline/ingest": "Run orchestration, parser subprocess, entity extraction, SQL writes, graph projection.", "pipeline/graph": "Overview, expand, node, path, find; Neo4j repository.",
+  "pipeline/search": "Full text, pgvector and hybrid ranking.", "pipeline/ontology": "Ontology YAML plus live counts.", "pipeline/events": "Signals to case-service with a SYSTEM token.",
+  "pipeline/llm": "Gemini through the OpenAI-compatible endpoint: chat JSON and embeddings.", "pipeline/graphdb": "Neo4j driver and constraints.",
+  "pipeline/database": "psycopg async pool.", "pipeline/exceptions": "AppError family and the handler.", "pipeline/config": "pydantic-settings over the one .env.",
+  "case/config": "SecurityConfig: JWT decoder, CORS, role mapping.", "case/api": "CaseController, errors, Caller.", "case/workflow": "WorkflowService, CaseState, TaskCatalog on Flowable.",
+  "case/cases": "CaseRepository and CaseService over app.cases.", "case/resources": "application.yaml and case-lifecycle.bpmn20.xml.", "mailparse/mailparse": "main.rs: walk, parse with rayon, hash, JSON lines.",
+};
+const DEPS = [["pipeline/ingest","pipeline/graph",34],["ui/app","ui/pages",29],["ui/graph","ui/types",20],["ui/graph","ui/utils",19],["pipeline/tests","pipeline/graph",17],["pipeline/auth","pipeline/exceptions",15],["case/workflow","case/cases",14],["ui/context","ui/services",12],["ui/pages","ui/cases",12],["case/api","case/workflow",11],["ui/app","ui/components",11],["case/api","case/cases",10],["pipeline/ingest","pipeline/config",10],["pipeline/ingest","pipeline/exceptions",10],["pipeline/ingest","pipeline/database",10],["ui/pages","ui/utils",10],["ui/ingest","ui/utils",9],["ui/ontology","ui/utils",9],["ui/search","ui/utils",9],["ui/pages","ui/components",9],["ui/pages","ui/workflow",9],["pipeline/graph","pipeline/exceptions",8],["pipeline/tests","pipeline/database",8],["case/workflow","case/api",8],["pipeline/auth","pipeline/config",7],["pipeline/ingest","pipeline/llm",7],["pipeline/ingest","pipeline/auth",7],["ui/cases","ui/services",7],["ui/graph","ui/services",7],["ui/ingest","ui/services",7],["ui/workflow","ui/services",7],["ui/pages","ui/graph",7],["pipeline/tests","pipeline/main",6],["ui/cases","ui/components",6],["ui/graph","ui/components",6],["ui/pages","ui/context",6],["pipeline/llm","pipeline/config",5],["pipeline/main","pipeline/exceptions",5],["pipeline/ontology","pipeline/graph",5],["case/cases","case/workflow",4],["pipeline/database","pipeline/config",4],["pipeline/graphdb","pipeline/config",4],["pipeline/ingest","pipeline/events",4],["pipeline/tests","pipeline/config",4],["ui/context","ui/types",4],["pipeline/auth","pipeline/database",3],["pipeline/events","pipeline/auth",3],["pipeline/events","pipeline/config",3],["pipeline/graph","pipeline/graphdb",3],["pipeline/graph","pipeline/database",3],["pipeline/main","pipeline/config",3],["pipeline/main","pipeline/database",3],["pipeline/main","pipeline/graphdb",3],["pipeline/search","pipeline/config",3],["pipeline/search","pipeline/llm",3],["ui/app","ui/context",3],["ui/components","ui/context",3],["ui/auth","ui/components",3],["ui/auth","ui/context",3],["ui/ingest","ui/context",3],["ui/ontology","ui/components",3],["ui/ontology","ui/services",3],["ui/search","ui/components",3],["ui/search","ui/services",3],["ui/workflow","ui/utils",3],["ui/pages","ui/ontology",3],["ui/pages","ui/ingest",3],["ui/pages","ui/search",3],["ui/pages","ui/auth",3],["ui/services","ui/types",3],["case/config","case/resources",3],["pipeline/api","pipeline/auth",2],["pipeline/api","pipeline/graph",2],["pipeline/api","pipeline/ingest",2],["pipeline/api","pipeline/ontology",2],["pipeline/api","pipeline/search",2],["pipeline/graph","pipeline/auth",2],["pipeline/main","pipeline/api",2],["pipeline/ontology","pipeline/auth",2],["pipeline/ontology","pipeline/database",2],["pipeline/ontology","pipeline/config",2],["pipeline/search","pipeline/auth",2],["pipeline/search","pipeline/database",2],["pipeline/tests","pipeline/events",2],["case/cases","case/api",2]];
+const RUNTIME = [["ui/services", "pipeline/api", "HTTP /api/v1"], ["ui/services", "case/api", "HTTP /api"], ["pipeline/events", "case/api", "signals"], ["pipeline/ingest", "mailparse/mailparse", "spawns"]];
+const POS = {}; const MW = 92, MH = 36, TOP = 64, ROWH = 88;
+for (const L of LANES) L.rows.forEach((row, r) => row.forEach((m, i) => {
+  const slot = L.w / row.length; POS[`${L.k}/${m}`] = { x: L.x + slot * i + slot / 2, y: TOP + r * ROWH + MH / 2, lane: L, name: m };
+}));
+const map = $("#map");
+const curve = (a, b) => {
+  const A = POS[a], B = POS[b]; const dy = B.y - A.y, dx = B.x - A.x;
+  if (Math.abs(dy) < 4) { const y = A.y - MH / 2; return `M${A.x} ${y} C${A.x + dx * .25} ${y - 40}, ${B.x - dx * .25} ${y - 40}, ${B.x} ${y}`; }
+  const s = dy > 0 ? 1 : -1; const y1 = A.y + s * MH / 2, y2 = B.y - s * MH / 2;
+  return `M${A.x} ${y1} C${A.x} ${(y1 + y2) / 2}, ${B.x} ${(y1 + y2) / 2}, ${B.x} ${y2}`;
+};
+map.innerHTML = `<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>` +
+  LANES.map((L) => `<rect class="lane" x="${L.x}" y="8" width="${L.w}" height="584" rx="12"/><rect x="${L.x}" y="8" width="${L.w}" height="5" rx="2" fill="${L.c}"/>
+    <text class="lane-t" x="${L.x + 12}" y="34">${esc(L.t)}</text><text class="lane-s" x="${L.x + 12}" y="50">${esc(L.s)}</text>`).join("") +
+  DEPS.map(([a, b, n]) => `<path class="dep" data-a="${a}" data-b="${b}" d="${curve(a, b)}" stroke-width="${(1 + Math.log2(n) * .9).toFixed(2)}"><title>${a} to ${b}: ${n} edges</title></path>`).join("") +
+  RUNTIME.map(([a, b, t]) => { const A = POS[a], B = POS[b]; const mx = (A.x + B.x) / 2, my = Math.max(A.y, B.y) + 46;
+    const cy = my + 40, ly = .25 * (A.y + MH / 2) + .5 * cy + .25 * (B.y + MH / 2);
+    return `<path class="rt" data-a="${a}" data-b="${b}" d="M${A.x} ${A.y + MH / 2} Q${mx} ${cy} ${B.x} ${B.y + MH / 2}" stroke-width="1.6" marker-end="url(#a)" style="color:var(--ink)"/><text class="rt-t" x="${mx}" y="${ly + 4}" text-anchor="middle">${esc(t)}</text>`; }).join("") +
+  Object.entries(POS).map(([k, p]) => `<g class="mod" data-k="${k}" tabindex="0" role="button" aria-label="${esc(p.lane.t)} ${esc(p.name)}">
+    <rect x="${p.x - MW / 2}" y="${p.y - MH / 2}" width="${MW}" height="${MH}" rx="8"/><rect x="${p.x - MW / 2}" y="${p.y - MH / 2}" width="5" height="${MH}" rx="2" fill="${p.lane.c}" stroke="none"/>
+    <text x="${p.x + 2}" y="${p.y + 4.5}">${esc(p.name)}</text></g>`).join("");
+const info = $("#modinfo");
+const defaultInfo = () => { info.innerHTML = `<h3>${DEPS.length} static dependencies, ${RUNTIME.length} runtime calls</h3>
+  <p class="small" style="margin-top:8px">The heaviest line is <code>ingest</code> to <code>graph</code> (34 edges): ingest projects the graph through <code>GraphRepository</code>. In the UI, every feature reaches the API only through <code>services/http.ts</code>. No line crosses between services except the dashed ones.</p>
+  <p class="small" style="margin-top:8px">Select a module to list its dependencies.</p>`; };
+function select(k) {
+  if (!k) { delete map.dataset.sel; map.querySelectorAll("[data-on],[data-near]").forEach((g) => { g.removeAttribute("data-on"); g.removeAttribute("data-near"); }); map.querySelectorAll(".dep,.rt").forEach((p) => p.classList.remove("in", "out", "lit")); defaultInfo(); return; }
+  map.dataset.sel = k; const near = new Set([k]); const out = [], inn = [];
+  map.querySelectorAll(".dep").forEach((p) => { const o = p.dataset.a === k, i = p.dataset.b === k; p.classList.toggle("out", o); p.classList.toggle("in", i); if (o) near.add(p.dataset.b); if (i) near.add(p.dataset.a); });
+  map.querySelectorAll(".rt").forEach((p) => { const l = p.dataset.a === k || p.dataset.b === k; p.classList.toggle("lit", l); if (l) { near.add(p.dataset.a); near.add(p.dataset.b); } });
+  map.querySelectorAll(".mod").forEach((g) => { g.toggleAttribute("data-on", g.dataset.k === k); g.toggleAttribute("data-near", near.has(g.dataset.k)); });
+  for (const [a, b, n] of DEPS) { if (a === k) out.push([b, n]); if (b === k) inn.push([a, n]); }
+  const rt = RUNTIME.filter(([a, b]) => a === k || b === k);
+  const list = (xs) => xs.length ? `<ul style="margin:6px 0 0;padding-left:18px">${xs.sort((x, y) => y[1] - x[1]).map(([m, n]) => `<li><code>${esc(m)}</code> <span class="small">${n}</span></li>`).join("")}</ul>` : `<p class="small" style="margin-top:4px">None</p>`;
+  const p = POS[k];
+  info.innerHTML = `<span class="chip" style="--c:${p.lane.c}"><span class="dot"></span>${esc(p.lane.t)}</span><h3 style="margin-top:10px">${esc(p.name)}</h3><p class="small" style="margin-top:6px">${esc(ABOUT[k] || "")}</p>
+    <h3 style="margin-top:14px;font-size:15px;color:var(--py)">Depends on</h3>${list(out)}<h3 style="margin-top:12px;font-size:15px;color:var(--warn)">Used by</h3>${list(inn)}` +
+    (rt.length ? `<h3 style="margin-top:12px;font-size:15px">Runtime</h3><ul style="margin:6px 0 0;padding-left:18px">${rt.map(([a, b, t]) => `<li>${esc(a)} to ${esc(b)} <span class="small">${esc(t)}</span></li>`).join("")}</ul>` : "");
+}
+map.addEventListener("click", (e) => { const g = e.target.closest(".mod"); select(g && g.dataset.k !== map.dataset.sel ? g.dataset.k : null); });
+map.addEventListener("keydown", (e) => { const g = e.target.closest(".mod"); if (g && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); select(g.dataset.k); } if (e.key === "Escape") select(null); });
+defaultInfo();
+
+/* ---------- communities ---------- */
+const GODS = [["GraphRepository", "pipeline/src/graph/repository.py", 31], ["get_settings()", "pipeline/src/config.py", 31], ["NodeType", "pipeline/src/graph/constants.py", 25], ["GraphPayload", "pipeline/src/graph/schemas.py", 23],
+  ["MemoryGraphRepository", "pipeline/tests/fakes/memory_graph.py", 23], ["WorkflowService", "case-service/.../WorkflowService.java", 22], ["CaseRepository", "case-service/.../CaseRepository.java", 21], ["Neo4jGraphRepository", "pipeline/src/graph/repository.py", 19]];
+$("#gods").innerHTML = GODS.map(([n, f, e]) => `<tr><td><code>${esc(n)}</code><div class="small" style="overflow-wrap:anywhere">${esc(f)}</div></td><td class="n">${e}</td></tr>`).join("");
+const COMMS = [
+  ["Graph API and Neo4j repository", "py", 103, "GraphRepository, Neo4jGraphRepository, NodeType, GraphNode, GraphEdge, MemoryGraphRepository"],
+  ["Pipeline settings, LLM and parser glue", "py", 67, "Settings, llm_enabled(), mailparse_path(), _client(), parse_to_file()"],
+  ["App lifecycle, DB pool and test fixtures", "py", 60, "create_app(), lifespan(), open_pool(), open_driver(), conftest fixtures"],
+  ["Ingest run orchestration", "py", 47, "IngestRequest, IngestRun, Mailbox, start(), run(), _progress()"],
+  ["UI graph explorer (reagraph)", "ui", 47, "GraphCanvas, GraphErrorBoundary, useGraphExplorer, DrillTrail, Layout, ColorMode"],
+  ["Auth: users, roles, JWT", "py", 41, "LoginRequest, TokenOut, Principal, issue_token(), require()"],
+  ["UI workflow and case lifecycle", "ui", 29, "Workflow, Task, Lifecycle(), History(), describe()"],
+  ["UI search and inspector", "ui", 29, "SearchView(), Hit, Mode, Inspector(), fact()"],
+  ["Case-service security (JWT, CORS)", "java", 26, "SecurityConfig, jwtDecoder(), corsConfigurationSource(), roles()"],
+  ["UI shell, routing and login", "ui", 26, "App(), AppShell(), LoginForm(), useAuth()"],
+  ["Rust mail parser", "rust", 25, "Args, Party, Record, MessageParser, clean_name(), x_header()"],
+  ["Case-service Flowable workflow", "java", 24, "WorkflowService, CaseService, RuntimeService, TaskService"],
+  ["Hybrid search service", "py", 22, "search(), SearchResult, Facet, EntityHit"],
+  ["Case-service test stub", "py", 21, "case_service_stub: create(), complete(), Decision, Event"],
+  ["Case-service API errors", "java", 20, "ApiException, ApiExceptionHandler, badRequest(), forbidden()"],
+  ["UI cases list and new case", "ui", 20, "Case, CaseStatus, NewCaseDialog(), StatusChip()"],
+  ["Case-service repository and state", "java", 18, "CaseRepository, CaseState, CaseEvent"],
+  ["Ontology service", "py", 18, "Ontology, OntologyClass, OntologyRelation, counts()"],
+];
+const SVC = { py: ["pipeline-api", "var(--py)"], ui: ["React UI", "var(--ui)"], java: ["case-service", "var(--java)"], rust: ["mailparse", "var(--rust)"] };
+$("#comms").innerHTML = COMMS.map(([n, s, c, m]) => `<tr><td data-l="Community"><b>${esc(n)}</b></td><td data-l="Service"><span class="chip" style="--c:${SVC[s][1]}"><span class="dot"></span>${SVC[s][0]}</span></td><td class="n" data-l="Nodes">${c}</td><td class="small" data-l="Members">${esc(m)}</td></tr>`).join("");
+
+/* ---------- routes ---------- */
+const R = [
+  ["ui","PAGE","/login","ui/src/App.tsx:25"],["ui","PAGE","/cases","ui/src/App.tsx:27"],["ui","PAGE","/cases/:caseId","ui/src/App.tsx:29"],["ui","PAGE","/cases/:caseId/graph","ui/src/App.tsx:30"],
+  ["ui","PAGE","/cases/:caseId/search","ui/src/App.tsx:31"],["ui","PAGE","/cases/:caseId/ontology","ui/src/App.tsx:32"],["ui","PAGE","/*","ui/src/App.tsx:35"],
+  ["py","GET","/health","pipeline/src/main.py:34"],["py","POST","/api/v1/auth/login","pipeline/src/auth/router.py:15"],["py","GET","/api/v1/auth/me","pipeline/src/auth/router.py:20"],
+  ["py","GET","/api/v1/auth/roles","pipeline/src/auth/router.py:25"],["py","GET","/api/v1/auth/users","pipeline/src/auth/router.py:30"],["py","POST","/api/v1/auth/users","pipeline/src/auth/router.py:35"],
+  ["py","GET","/api/v1/cases/{case_id}/ingest/mailboxes","pipeline/src/ingest/router.py:17"],["py","POST","/api/v1/cases/{case_id}/ingest","pipeline/src/ingest/router.py:23"],
+  ["py","GET","/api/v1/cases/{case_id}/ingest/runs","pipeline/src/ingest/router.py:31"],["py","GET","/api/v1/cases/{case_id}/graph/overview","pipeline/src/graph/router.py:16"],
+  ["py","GET","/api/v1/cases/{case_id}/graph/expand","pipeline/src/graph/router.py:22"],["py","GET","/api/v1/cases/{case_id}/graph/node","pipeline/src/graph/router.py:29"],
+  ["py","GET","/api/v1/cases/{case_id}/graph/path","pipeline/src/graph/router.py:34"],["py","GET","/api/v1/cases/{case_id}/graph/find","pipeline/src/graph/router.py:39"],
+  ["py","GET","/api/v1/cases/{case_id}/search","pipeline/src/search/router.py:14"],["py","GET","/api/v1/ontology","pipeline/src/ontology/router.py:15"],
+  ["java","GET","/api/cases","CaseController.java:47"],["java","POST","/api/cases","CaseController.java:52"],["java","GET","/api/cases/{id}","CaseController.java:59"],
+  ["java","GET","/api/cases/{id}/workflow","CaseController.java:64"],["java","POST","/api/cases/{id}/tasks/{taskId}/complete","CaseController.java:69"],
+  ["java","POST","/api/cases/{id}/events","CaseController.java:78"],["java","GET","/api/tasks","CaseController.java:84"],
+  ["stub","GET","/api/cases","tests/fakes/case_service_stub.py:111"],["stub","POST","/api/cases","tests/fakes/case_service_stub.py:119"],["stub","GET","/api/cases/{cid}","tests/fakes/case_service_stub.py:130"],
+  ["stub","GET","/api/cases/{cid}/workflow","tests/fakes/case_service_stub.py:137"],["stub","POST","/api/cases/{cid}/tasks/{task_id}/complete","tests/fakes/case_service_stub.py:144"],
+  ["stub","POST","/api/cases/{cid}/events","tests/fakes/case_service_stub.py:160"],
+];
+const RC = { ui: "var(--ui)", py: "var(--py)", java: "var(--java)", stub: "var(--soft)" };
+function routes(f) {
+  const rows = R.filter((r) => !f || r[0] === f);
+  $("#rcount").textContent = `${rows.length} of ${R.length} routes`;
+  $("#rrows").innerHTML = rows.map(([s, v, p, d]) => `<tr><td data-l="Method"><span class="verb" style="color:${RC[s]}">${v}</span></td><td class="m" data-l="Path">${esc(p)}</td><td class="small m" data-l="Defined in">${esc(d)}</td></tr>`).join("");
+}
+$("#rfilter").addEventListener("change", (e) => routes(e.target.value)); routes("");
+
+/* ---------- ingest call path ---------- */
+const CALLS = [
+  ["Start", "signal()", "events/client.py", "SourceStarted moves the case to Collecting"],
+  ["Reset", "reset_case() clear()", "ingest/repository.py, graph", "only when the run asks for a clean slate"],
+  ["Parse 1 to 5%", "parse_to_file() count_lines()", "ingest/parser.py", "Rust mailparse writes JSON lines; the line count is the bar's total"],
+  ["Extract 5 to 85%", "read_batches() insert_messages() clean_body() extract() insert_entities() _embed()", "parser, repository, extract, llm", "each batch commits on its own so progress shows"],
+  ["Graph 85 to 99%", "project() on_step()", "ingest/projection.py", "six projection steps into Neo4j, each moves the bar"],
+  ["Finish 100%", "_progress() signal()", "ingest/service.py, events", "IngestionCompleted opens Confirm collection"],
+];
+$("#calls").innerHTML = CALLS.map(([s, f, w, n]) => `<li><b>${esc(s)}</b><div><div class="fn">${f.split(" ").map((x) => `<code>${esc(x)}</code>`).join("")}</div><p class="small" style="margin-top:6px">${esc(n)}. <span class="m">${esc(w)}</span></p></div></li>`).join("");
+
+/* ---------- findings ---------- */
+const FINDS = [
+  ["No import cycles", "ok", "Healthy", "codegraph cycles: none. graphify: none detected.", "Keep it: run codegraph cycles in CI."],
+  ["Services share no code", "ok", "Healthy", "graphify put the Python, UI and Java code in separate islands; only HTTP connects them.", "Keep contracts in one place: the route table above."],
+  ["UI talks to the API in one place", "ok", "Healthy", "Every UI feature depends on services/http.ts; no feature calls fetch directly.", "Add new endpoints in a feature's services/*.ts, not in components."],
+  ["get_settings() is the widest bridge", "warn", "Watch", "Betweenness 0.042, linking 6 communities; codegraph shows config used by 9 pipeline modules.", "Fine for a POC. Pass settings in instead of reading them deep in helpers when a module grows."],
+  ["case-service packages depend on each other", "warn", "Watch", "api to workflow 11, workflow to api 8 (ApiException), workflow to cases 14, cases to workflow 4.", "Move ApiException to a shared errors package so workflow and cases stop importing api."],
+  ["Graph layer change touches 37 symbols", "warn", "Watch", "codegraph impact GraphRepository; affected tests are the offline fixtures only.", "Add a contract test that runs the same queries against Neo4jGraphRepository and MemoryGraphRepository."],
+  ["Graph community is loose", "warn", "Watch", "graphify cohesion 0.05 for Graph API and Neo4j repository (103 nodes).", "Split repository.py into overview, expand and path query files if it keeps growing."],
+  ["Inferred edges need a human check", "warn", "Watch", "106 INFERRED edges (5%), average confidence 0.91; most are type uses of GraphRepository and NodeType.", "Treat them as hints, not facts, when reading the graph."],
+];
+$("#finds").innerHTML = FINDS.map(([f, c, s, e, d]) => `<tr><td data-l="Finding"><b>${esc(f)}</b></td><td data-l="State"><span class="chip ${c}"><span class="dot"></span>${esc(s)}</span></td><td class="small" data-l="Evidence">${esc(e)}</td><td class="small" data-l="What to do">${esc(d)}</td></tr>`).join("");
+
+/* ---------- scrollspy: native where supported, IntersectionObserver elsewhere ---------- */
+const links = [...document.querySelectorAll("nav.scroll a")];
+if (CSS.supports("scroll-target-group: auto")) {
+  const sync = () => { const cur = document.querySelector("nav.scroll a:target-current"); links.forEach((l) => l.setAttribute("aria-current", l === cur ? "true" : "false")); };
+  sync(); document.addEventListener("scrollend", sync);
+} else {
+  const io = new IntersectionObserver((es) => es.forEach((en) => { if (!en.isIntersecting) return;
+    links.forEach((l) => { const on = l.getAttribute("href") === `#${en.target.id}`; l.classList.toggle("target-current", on); l.setAttribute("aria-current", on ? "true" : "false"); }); }),
+    { rootMargin: "-50% 0px -50% 0px" });
+  document.querySelectorAll("main section[id]").forEach((s) => io.observe(s));
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+# Liquibase master changelog. Add a new file under changes/ and list it here; never edit an applied one.
+databaseChangeLog:
+  - include: { file: changes/0001-schemas.sql, relativeToChangelogFile: true }
+  - include: { file: changes/0002-auth.sql, relativeToChangelogFile: true }
+  - include: { file: changes/0003-cases.sql, relativeToChangelogFile: true }
+  - include: { file: changes/0004-documents.sql, relativeToChangelogFile: true }
+  - include: { file: changes/0005-seed-roles-users.sql, relativeToChangelogFile: true }
+  - include: { file: changes/0006-ingest-progress.sql, relativeToChangelogFile: true }

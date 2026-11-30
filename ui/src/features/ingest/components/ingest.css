@@ -1,0 +1,42 @@
+.ingest { display: grid; gap: var(--space-4); }
+.ingest-form { display: grid; grid-template-columns: minmax(0, 1fr) 14rem; gap: var(--space-4); align-items: start; }
+@container (width < 40rem) { .ingest-form { grid-template-columns: minmax(0, 1fr); } }
+.ingest-pick { display: grid; gap: var(--space-2); }
+.ingest-go { display: grid; gap: var(--space-3); }
+.boxes { list-style: none; padding: var(--space-2); display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: 2px; max-block-size: 13rem; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--line);
+  border-radius: var(--radius-sm); background: var(--surface); }
+.box { display: flex; align-items: center; gap: var(--space-2); padding: 0.35rem 0.4rem; border-radius: 4px; font-size: var(--text-sm);
+  min-block-size: 2rem; cursor: pointer; }
+.box:has(input:checked) { background: var(--mark-soft); font-weight: 600; }
+@media (hover: hover) and (pointer: fine) { .box:hover { background: var(--board); } }
+@media (pointer: coarse) { .box { min-block-size: 2.75rem; } }
+
+.runs { list-style: none; padding: 0; display: grid; gap: var(--space-3); }
+.run { display: grid; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); }
+.run-head { display: flex; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; font-size: var(--text-sm); }
+.run-stages { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; font-size: var(--text-xs); }
+.run-stages li { padding-block-start: var(--space-2); border-block-start: 4px solid var(--line); color: var(--muted); }
+.run-stages li[data-state="done"] { border-color: var(--ink); color: var(--ink); }
+.run-stages li[data-state="now"] { border-color: var(--mark); color: var(--ink); font-weight: 600; }
+.run-stages li[data-state="failed"] { border-color: var(--danger); color: var(--danger); }
+.run-counts { display: flex; gap: var(--space-5); flex-wrap: wrap; }
+.run-counts dt { font-size: var(--text-xs); color: var(--muted); }
+.run-counts dd { font-size: var(--text-lg); font-weight: 600; }
+
+.run-progress { display: grid; gap: var(--space-2); }
+.progress-track { position: relative; block-size: 0.75rem; border-radius: 99px; background: var(--board); overflow: clip; }
+.progress-fill { position: absolute; inset-block: 0; inset-inline-start: 0; border-radius: 99px; background: var(--ink); }
+.run[data-status="RUNNING"] .progress-fill {
+  background: repeating-linear-gradient(-45deg, var(--ink) 0 10px, color-mix(in oklch, var(--ink) 78%, white) 10px 20px);
+}
+.run[data-status="DONE"] .progress-fill { background: var(--ok); }
+.run[data-status="FAILED"] .progress-fill { background: var(--danger); }
+.progress-tick { position: absolute; inset-block: 0; inline-size: 2px; background: var(--surface); }
+.run-progress-text { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); align-items: baseline; font-size: var(--text-sm); }
+.run-progress-text strong { font-size: var(--text-lg); min-inline-size: 3.2ch; }
+@media (prefers-reduced-motion: no-preference) {
+  .progress-fill { transition: inline-size 0.6s var(--ease-out); }
+  .run[data-status="RUNNING"] .progress-fill { background-size: 28px 28px; animation: bar-move 1s linear infinite; }
+}
+@keyframes bar-move { to { background-position: 28px 0; } }

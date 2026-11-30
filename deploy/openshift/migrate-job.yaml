@@ -1,0 +1,14 @@
+# Liquibase migration. Re-run after a schema change: oc delete job migrate && oc apply -k deploy/openshift
+apiVersion: batch/v1
+kind: Job
+metadata: { name: migrate }
+spec:
+  backoffLimit: 3
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: liquibase
+          image: ontology-migrate
+          envFrom: [{ configMapRef: { name: ontology-config } }, { secretRef: { name: ontology-secrets } }]
+          resources: { requests: { cpu: 100m, memory: 256Mi }, limits: { memory: 512Mi } }

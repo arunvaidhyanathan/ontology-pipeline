@@ -1,0 +1,12 @@
+fastapi==0.122.*
+uvicorn[standard]==0.38.*
+pydantic-settings==2.12.*
+psycopg[binary,pool]==3.2.*
+pgvector==0.4.*
+neo4j==6.*
+pyjwt==2.10.*
+bcrypt==5.*
+httpx==0.28.*
+openai==2.*
+spacy==3.8.*
+pyyaml==6.*

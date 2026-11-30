@@ -1,0 +1,65 @@
+# ontology-pipeline: keep source, migrations, manifests and docs; ignore everything generated.
+
+# Secrets and local config (commit .env.example, never .env)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+
+# Local scratch: tarballs, corpus subsets, backups
+.cache/
+*.tgz
+*.tar.gz
+*.zip
+*.bak
+
+# Python (services/pipeline)
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Rust (services/mailparse) and Java (services/case-service) build output
+target/
+
+# Node / UI
+node_modules/
+dist/
+*.tsbuildinfo
+.vite/
+ui/e2e/shots/
+playwright-report/
+test-results/
+
+# Generated code graphs (rebuild with graphify / codegraph; published copies live in docs/)
+graphify-out/
+.codegraph/
+.codegraph-wsl/
+
+# Logs and runtime files
+*.log
+*.pid
+logs/
+
+# Claude Code: keep project skills, ignore per-user settings
+.claude/settings.local.json
+
+# Editors and OS
+.idea/
+.vscode/
+*.iml
+*.swp
+.DS_Store
+Thumbs.db
+
+# Large exports
+*.jsonl
