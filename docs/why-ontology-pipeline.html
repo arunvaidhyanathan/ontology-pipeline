@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why an ontology pipeline: RAG vs knowledge graph vs ontology</title>
+<style>
+/* Self-contained: no web fonts, no scripts from elsewhere. Every number comes from SQL run on the
+   ingested Enron case (mailboxes lay-k, skilling-j, lavorato-j, delainey-d; 9,986 unique messages) on 30 Nov 2026. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f3f5f8,#11161d);--board:light-dark(#e8ecf1,#18202a);--surface:light-dark(#fff,#1d2631);
+  --ink:light-dark(#18202b,#e6ebf1);--soft:light-dark(#4a5466,#a9b3c0);--line:light-dark(#d2d8e0,#2e3a48);--dot:light-dark(#b7c0cc,#33404f);
+  --mark:#ffd84d;--mark-ink:#18202b;
+  --rag:light-dark(#b4531b,#f0a36b);--kg:light-dark(#1f78a8,#6cc0ea);--onto:light-dark(#21875c,#5fd3a0);
+  --yes:light-dark(#21875c,#5fd3a0);--part:light-dark(#9a6b00,#f2c94c);--no:light-dark(#b42318,#ff8a7a)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+h1,h2,h3,h4{line-height:1.15;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,4.6vw,54px);letter-spacing:-.02em}h2{font-size:clamp(24px,2.8vw,34px);letter-spacing:-.01em}h3{font-size:19px}h4{font-size:15px}
+p{margin:0;max-width:72ch;text-wrap:pretty}a{color:inherit}
+code{font:.9em ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--board);padding:1px 5px;border-radius:4px}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.band{padding:clamp(28px,4.5vw,64px) max(5vw,16px)}.wrap{max-width:1200px;margin:0 auto;display:grid;gap:22px}
+.board{background-color:var(--board);background-image:radial-gradient(circle at 1px 1px,var(--dot) 1px,transparent 0);background-size:22px 22px}
+.lede{font-size:clamp(18px,1.8vw,21px);color:var(--soft);max-width:64ch}
+.small{font-size:14px;color:var(--soft)}
+mark{background:var(--mark);color:var(--mark-ink);border-radius:2px;padding:0 3px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:650;padding:2px 10px;border-radius:99px;background:var(--board);white-space:nowrap}
+.tag::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--c)}
+.rag{--c:var(--rag)}.kg{--c:var(--kg)}.onto{--c:var(--onto)}
+
+/* layer diagram */
+.layers{width:100%;height:auto;display:block}
+.layers .box{stroke:var(--line);stroke-width:1.5;fill:var(--surface)}
+.layers .t{fill:var(--ink);font-size:18px;font-weight:700}
+.layers .s{fill:var(--soft);font-size:14px}
+.layers .q{fill:var(--ink);font-size:14px;font-style:italic}
+.layers .rule{fill:none;stroke:var(--onto);stroke-width:2.5;stroke-dasharray:7 5}
+.layers .rt{fill:var(--onto);font-size:13px;font-weight:700}
+
+/* tabs */
+.tabs{display:grid;gap:0}
+.tablist{display:flex;overflow-x:auto;gap:2px;border-bottom:1px solid var(--line);scroll-snap-type:inline proximity;scrollbar-width:none}
+.tablist button{flex:none;position:relative;scroll-snap-align:start;font:inherit;font-size:15px;font-weight:600;color:var(--soft);background:none;border:0;padding:12px 16px;min-height:48px;cursor:pointer}
+.tablist button[aria-selected="true"]{color:var(--ink)}
+.tablist button[aria-selected="true"]::after{content:"";position:absolute;inset:auto 0 0;border-block-end:3px solid var(--ink)}
+@media(hover:hover) and (pointer:fine){.tablist button:hover{color:var(--ink)}}
+.panels{display:grid}
+.panels>[role=tabpanel]{grid-area:1/1}
+.case{display:grid;gap:18px;padding-top:22px}
+.ask{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;align-items:baseline}
+.ask b{font-size:13px;color:var(--soft);font-weight:650}
+.ask q{font-size:clamp(20px,2vw,24px);font-weight:650;quotes:none;line-height:1.3}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media(max-width:900px){.three{grid-template-columns:minmax(0,1fr)}}
+.col{background:var(--surface);border:1px solid var(--line);border-top:5px solid var(--c);border-radius:12px;padding:16px;display:grid;gap:10px;align-content:start}
+.col h4{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.col .gets{font-size:15px}
+.col .verdict{font-size:14px;font-weight:650;padding:8px 10px;border-radius:8px;background:var(--board)}
+.col .verdict.bad{border-left:4px solid var(--no)}.col .verdict.mid{border-left:4px solid var(--part)}.col .verdict.good{border-left:4px solid var(--yes)}
+.col ul{margin:0;padding-left:18px;font-size:15px;display:grid;gap:4px}
+.num{font-variant-numeric:tabular-nums;font-weight:700}
+.evidence{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px}
+@media(max-width:900px){.evidence{grid-template-columns:minmax(0,1fr)}}
+pre{margin:0;background:#18202b;color:#e6ebf1;border-radius:10px;padding:14px 16px;font:13.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-x:auto;white-space:pre}
+pre .c{color:#93a1b5}pre .k{color:#ffd84d}
+.why{border-left:4px solid var(--mark);padding:4px 0 4px 14px;font-size:16px}
+.bars{display:grid;gap:8px}
+.bar{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) 3.5em;gap:10px;align-items:center;font-size:14px}
+.bar .tr{height:16px;background:var(--board);border-radius:3px;overflow:hidden}.bar .fl{height:100%;background:var(--c)}
+.bar .n{text-align:right;font-variant-numeric:tabular-nums;font-weight:650}
+@media(max-width:600px){.bar{grid-template-columns:minmax(0,1fr) 3em}.bar .tr{grid-column:1/-1;grid-row:2}}
+.addr{display:flex;flex-wrap:wrap;gap:6px}
+.addr span{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;padding:3px 8px;border-radius:6px;border:1px solid var(--line);background:var(--surface)}
+.addr .same{border-color:var(--onto);box-shadow:inset 3px 0 0 var(--onto)}
+.addr .diff{border-color:var(--no);box-shadow:inset 3px 0 0 var(--no)}
+.addr b{font-weight:700;margin-left:6px;font-family:ui-sans-serif,system-ui,sans-serif}
+
+/* matrix */
+.table-wrap{overflow:auto;container-type:inline-size;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:15px}
+caption{text-align:left;padding:12px 14px 4px;font-weight:650}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+thead th{position:sticky;inset-block-start:0;background:var(--surface);font-size:13px;color:var(--soft);font-weight:650}
+tbody th{font-weight:650}
+.v{display:inline-flex;align-items:center;gap:6px;font-weight:650;font-size:14px;white-space:nowrap}
+.v::before{content:"";width:12px;height:12px;flex:none}
+.v.y{color:var(--yes)}.v.y::before{background:var(--yes);border-radius:50%}
+.v.p{color:var(--part)}.v.p::before{border:2px solid var(--part);border-radius:50%;background:linear-gradient(90deg,var(--part) 50%,transparent 50%)}
+.v.n{color:var(--no)}.v.n::before{border:2px solid var(--no);border-radius:2px}
+td .small{display:block;margin-top:2px}
+@container (width < 700px){table,thead,tbody,tr,th,td{display:block}thead{display:none}tr{padding:8px 0;border-bottom:1px solid var(--line)}th,td{border:0;padding:3px 14px}td[data-l]::before{content:attr(data-l) ": ";font-weight:600;color:var(--soft)}}
+
+/* script + limits */
+.steps{margin:0;padding-left:24px;display:grid;gap:12px}.steps li{padding-left:6px}.steps li::marker{font-weight:800}
+.steps b{display:block}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px}
+.state{font-size:13px;font-weight:650;color:var(--soft)}
+footer{font-size:14px;color:var(--soft)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+@media print{.tablist{display:none}.panels>[role=tabpanel]{display:block!important;grid-area:auto;break-inside:avoid;margin-bottom:24px}.board{background:none}}
+</style>
+</head>
+<body>
+
+<header class="band board">
+  <div class="wrap">
+    <h1>Why an ontology pipeline</h1>
+    <p class="lede">RAG finds passages that sound like your question. A knowledge graph connects the things those passages mention. An ontology says what each thing is and which rules apply to it. The ontology pipeline runs all three, and the ontology decides what the other two are allowed to conclude.</p>
+    <figure class="panel" style="margin:0;padding:12px">
+      <svg class="layers" viewBox="0 0 1160 330" role="img" aria-labelledby="lay-t lay-d">
+        <title id="lay-t">Three layers of the ontology pipeline</title>
+        <desc id="lay-d">Bottom layer RAG answers which passages match. Middle layer knowledge graph answers what is connected to what. Top layer ontology answers what each thing is and what follows from that. Dashed arrows show the ontology constraining the graph and filtering retrieval.</desc>
+        <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--onto)"/></marker></defs>
+        <rect class="box" x="10" y="12" width="760" height="92" rx="12"/><rect x="10" y="12" width="9" height="92" rx="4" fill="var(--onto)"/>
+        <text class="t" x="40" y="48">Ontology</text><text class="s" x="40" y="74">Classes, typed relations, identity rules, inference rules, provenance</text>
+        <text class="q" x="40" y="94">"What is this, and what follows from that?"</text>
+        <rect class="box" x="10" y="122" width="760" height="92" rx="12"/><rect x="10" y="122" width="9" height="92" rx="4" fill="var(--kg)"/>
+        <text class="t" x="40" y="158">Knowledge graph</text><text class="s" x="40" y="184">Nodes and edges in Neo4j: people, firms, messages, threads, entities</text>
+        <text class="q" x="40" y="204">"What is connected to what, and how strongly?"</text>
+        <rect class="box" x="10" y="232" width="760" height="92" rx="12"/><rect x="10" y="232" width="9" height="92" rx="4" fill="var(--rag)"/>
+        <text class="t" x="40" y="268">RAG</text><text class="s" x="40" y="294">Full text and pgvector search over message chunks in PostgreSQL</text>
+        <text class="q" x="40" y="314">"Which passages match these words or this meaning?"</text>
+        <path class="rule" d="M790 50 C 835 50, 835 170, 792 170" marker-end="url(#ah)"/>
+        <text class="rt" x="846" y="104">types every node</text><text class="rt" x="846" y="122">and edge</text>
+        <path class="rule" d="M790 30 C 1100 30, 1100 300, 792 300" marker-end="url(#ah)"/>
+        <text class="rt" x="1062" y="160">filters</text><text class="rt" x="1062" y="178">retrieval</text><text class="rt" x="1062" y="196">by class</text>
+      </svg>
+    </figure>
+    <p class="small">All numbers below come from queries on the Enron case in this POC: four mailboxes (lay-k, skilling-j, lavorato-j, delainey-d), 9,986 unique messages, 19,235 extracted entities. Run on 30 Nov 2026.</p>
+  </div>
+</header>
+
+<main>
+<section class="band" aria-labelledby="ex-h">
+  <div class="wrap">
+    <h2 id="ex-h">Same question, three engines</h2>
+    <p>Each tab asks one question a reviewer or investigator would really ask. The columns show what each approach gives back on this corpus, and why. The last tab is where plain RAG wins, because a fair comparison has to include one.</p>
+
+    <div class="tabs">
+      <div class="tablist" focusgroup="tablist nomemory" aria-label="Worked examples" id="tablist">
+        <button type="button" id="t1" aria-selected="true" focusgroupstart>Privilege review</button>
+        <button type="button" id="t2">One person, many names</button>
+        <button type="button" id="t3">Same name, different people</button>
+        <button type="button" id="t4">Wrong types</button>
+        <button type="button" id="t5">Explain the answer</button>
+        <button type="button" id="t6">Where RAG wins</button>
+      </div>
+      <div class="panels">
+
+<!-- 1 privilege -->
+<div role="tabpanel" aria-labelledby="t1" tabindex="0"><div class="case">
+  <div class="ask"><b>Ask</b><q>Which emails with outside counsel should go to privilege review?</q></div>
+  <div class="three">
+    <div class="col rag"><h4>RAG <span class="tag rag">words and meaning</span></h4>
+      <p class="gets">Retrieves messages whose text resembles "privileged" or "attorney-client".</p>
+      <ul><li><span class="num">167</span> messages contain "privileged"</li><li>Only <span class="num">4</span> of them involve an outside law firm</li><li><span class="num">163</span> are newsletters, invitations and forwards</li><li>Misses <span class="num">71</span> of the <span class="num">75</span> law-firm emails, which never use the word</li></ul>
+      <p class="verdict bad">Finds the word, not the lawyer. Low recall and low precision.</p></div>
+    <div class="col kg"><h4>Knowledge graph <span class="tag kg">connections</span></h4>
+      <p class="gets">Finds every message linked to a <code>velaw.com</code> or <code>bracepatt.com</code> address.</p>
+      <ul><li>Gets all <span class="num">75</span> messages, if someone already knows which domains are law firms</li><li>The graph only knows "Organization: velaw.com". It has no idea that is a law firm</li><li>A string rule like "domain contains law" also pulls in <code>law.howard.edu</code>, a university</li></ul>
+      <p class="verdict mid">Right shape, but the meaning lives in the analyst's head.</p></div>
+    <div class="col onto"><h4>Ontology pipeline <span class="tag onto">types and rules</span></h4>
+      <p class="gets">Types six firms as <code>LawFirm</code>, infers <code>Attorney</code> for their people, then applies a review rule.</p>
+      <ul><li><span class="num">75</span> candidates across 6 firms, each with the rule that put it there</li><li>Universities are typed <code>EducationalInstitution</code>, so they stay out</li><li>In-house lawyers can join by role (<code>Attorney</code> via title), not only by domain</li><li>Scored against TREC 2010 privilege labels</li></ul>
+      <p class="verdict good">The rule is written down once and applied the same way to every message.</p></div>
+  </div>
+  <div class="evidence">
+    <div class="panel"><h4>Emails per outside law firm in this case</h4>
+      <div class="bars" style="margin-top:12px" id="firms"></div>
+      <p class="small" style="margin-top:10px">Domains are Vinson &amp; Elkins, Bracewell &amp; Patterson, Locke Liddell, Baker Botts, Fulbright &amp; Jaworski, Weil Gotshal. Typing them is a one-time ontology entry.</p></div>
+    <div><pre aria-label="Ontology rule, illustrative syntax"><span class="c"># ontology/ediscovery.yaml (illustrative rule syntax)</span>
+<span class="k">LawFirm</span>:       Organization where domain in firm_registry
+<span class="k">Attorney</span>:      Person WORKS_AT LawFirm
+               or Person with title ~ "counsel|attorney"
+<span class="k">PrivilegeCandidate</span>:
+  Message with participant Attorney
+  and participant Person WORKS_AT enron.com
+  and not Message.kind = Newsletter
+<span class="c"># output: candidate for review, never "privileged"</span></pre>
+    <p class="why" style="margin-top:12px">RAG keys on how a privileged email is worded. Lawyers rarely write the word. The ontology keys on who is in the conversation, which is how a reviewer actually decides.</p></div>
+  </div>
+</div></div>
+
+<!-- 2 identity -->
+<div role="tabpanel" aria-labelledby="t2" hidden="until-found"><div class="case">
+  <div class="ask"><b>Ask</b><q>Show everything Jeff Skilling sent or received.</q></div>
+  <div class="three">
+    <div class="col rag"><h4>RAG <span class="tag rag">words and meaning</span></h4>
+      <p class="gets">Searches for "Jeff Skilling" in text.</p>
+      <ul><li>Finds messages that mention him, not messages he was on</li><li>Signature blocks and forwards rank as high as his own mail</li><li>No notion of sender or recipient</li></ul>
+      <p class="verdict bad">Mentions are not participation.</p></div>
+    <div class="col kg"><h4>Knowledge graph <span class="tag kg">connections</span></h4>
+      <p class="gets">Each address becomes a Person node.</p>
+      <ul><li><span class="num">8</span> enron.com addresses for him, so <span class="num">8</span> separate nodes</li><li>Ken Lay splits the same way: <code>klay@enron.com</code> on <span class="num">28</span> Vinson &amp; Elkins emails, <code>kenneth.lay@enron.com</code> on <span class="num">21</span></li><li>Counts and paths are understated</li></ul>
+      <p class="verdict mid">Accurate per address, wrong per person.</p></div>
+    <div class="col onto"><h4>Ontology pipeline <span class="tag onto">types and rules</span></h4>
+      <p class="gets">An identity rule maps address forms to one <code>Person</code>, keeping each address as an alias with its source.</p>
+      <ul><li>One Jeff Skilling, 8 aliases, every message on one node</li><li>The <span class="num">6</span> spelling variants spaCy found in text (Jeff, Jeffrey, JEFFREY K., Jeffery) link to the same Person</li><li>Merges are reversible: the alias edge says which rule made it</li></ul>
+      <p class="verdict good">One person, one node, with the evidence for the merge.</p></div>
+  </div>
+  <div class="evidence">
+    <div class="panel"><h4>Address forms for Jeff Skilling in this case</h4>
+      <div class="addr" style="margin-top:12px" id="jeff"></div>
+      <p class="small" style="margin-top:10px">Count = appearances as sender or recipient. 1,556 use the main address; 18 use one of the other seven.</p></div>
+    <div><pre aria-label="Identity rule, illustrative syntax"><span class="c"># identity rule (illustrative)</span>
+<span class="k">sameAs</span>(Person a, Person b) when
+  a.domain = b.domain = "enron.com"
+  and normalise(a.local) ~ normalise(b.local)
+      <span class="c"># jeff.skilling = jeff_skilling = jeffrey.k.skilling</span>
+  and not conflicting(a.first_name, b.first_name)
+      <span class="c"># keeps ken.skilling and mark.skilling apart</span></pre>
+    <p class="why" style="margin-top:12px">A graph stores what it is given. Only a model of what a Person is can say that eight addresses are one person.</p></div>
+  </div>
+</div></div>
+
+<!-- 3 disambiguation -->
+<div role="tabpanel" aria-labelledby="t3" hidden="until-found"><div class="case">
+  <div class="ask"><b>Ask</b><q>Who is "Skilling" in this collection?</q></div>
+  <div class="three">
+    <div class="col rag"><h4>RAG <span class="tag rag">words and meaning</span></h4>
+      <p class="gets">"Skilling" matches every Skilling equally.</p>
+      <ul><li>Family email from <code>markskilling@hotmail.com</code> ranks next to board memos</li><li>An embedding cannot tell two people with one surname apart</li></ul>
+      <p class="verdict bad">One word, several people, one blended answer.</p></div>
+    <div class="col kg"><h4>Knowledge graph <span class="tag kg">connections</span></h4>
+      <p class="gets">Keeps addresses apart, which is safe, but a name-based merge to fix tab 2 would fuse them.</p>
+      <ul><li>Merge by surname: Jeff, Mark, Ken and Tom Skilling become one node</li><li>Merge by nothing: Jeff stays split into 8</li><li>The graph has no rule to choose between those</li></ul>
+      <p class="verdict mid">Either too split or wrongly merged.</p></div>
+    <div class="col onto"><h4>Ontology pipeline <span class="tag onto">types and rules</span></h4>
+      <p class="gets">Identity needs a matching first name and domain; family links are typed, not merged.</p>
+      <ul><li>Jeff (enron.com, 8 aliases) is one Person</li><li>Mark, Ken and Tom Skilling stay separate People</li><li>A relationship like <code>Family</code> can be asserted by a reviewer, with who asserted it</li></ul>
+      <p class="verdict good">Merges what is the same, separates what is not, and says why.</p></div>
+  </div>
+  <div class="evidence">
+    <div class="panel"><h4>Other Skillings in this case: different people</h4>
+      <div class="addr" style="margin-top:12px" id="others"></div>
+      <p class="small" style="margin-top:10px">Two more Hotmail forms (<code>masrkskilling</code>, <code>arkskilling</code>) look like typos of Mark's address: an identity rule should send them to a reviewer, not merge them silently.</p></div>
+    <p class="why" style="align-self:center">Tab 2 and tab 3 are the same problem from both sides. Fixing one without the other is what goes wrong in graph-only systems; the ontology's identity rules are what make both right at once.</p>
+  </div>
+</div></div>
+
+<!-- 4 types -->
+<div role="tabpanel" aria-labelledby="t4" hidden="until-found"><div class="case">
+  <div class="ask"><b>Ask</b><q>Which places and organizations come up most around Skilling?</q></div>
+  <div class="three">
+    <div class="col rag"><h4>RAG <span class="tag rag">words and meaning</span></h4>
+      <p class="gets">Returns passages; it never assigns types, so it cannot count places versus firms.</p>
+      <p class="verdict bad">Not answerable without types.</p></div>
+    <div class="col kg"><h4>Knowledge graph <span class="tag kg">connections</span></h4>
+      <p class="gets">Stores whatever the extractor said, wrong types included.</p>
+      <ul><li>"Skilling" stored as a <b>place</b> (GPE), <span class="num">14</span> mentions</li><li>"Skilling.doc" stored as an <b>organization</b>, <span class="num">5</span> mentions</li><li>"Jeff Skilling/Corp/Enron" stored as a separate person, <span class="num">3</span> mentions</li></ul>
+      <p class="verdict mid">Counts look precise and are wrong.</p></div>
+    <div class="col onto"><h4>Ontology pipeline <span class="tag onto">types and rules</span></h4>
+      <p class="gets">Checks every extracted entity against what is already known before it enters the graph.</p>
+      <ul><li>"Skilling" is a known Person, so a Place reading is rejected</li><li>Names ending in <code>.doc</code> are typed <code>Document</code>, not Organization</li><li>Lotus Notes forms like <code>Name/Corp/Enron</code> are parsed to the Person and their unit</li></ul>
+      <p class="verdict good">Bad types are caught at the door, not discovered in a chart.</p></div>
+  </div>
+  <div class="evidence">
+    <div class="panel"><h4>What spaCy extracted for "Skilling" (from <code>docs.entities</code>)</h4>
+      <div class="bars" style="margin-top:12px" id="ner"></div></div>
+    <div><pre aria-label="Type constraints, illustrative syntax"><span class="c"># constraints checked on write (illustrative)</span>
+<span class="k">disjoint</span>(Person, Place, Organization, Document)
+<span class="k">reject</span> Entity(kind=Place, name=n)
+  when exists Person p with p.surname = n
+<span class="k">retype</span> Entity(name ~ "\.(doc|xls|pdf)$") as Document</pre>
+    <p class="why" style="margin-top:12px">The graph is only as good as what is written into it. The ontology is the schema that refuses nonsense.</p></div>
+  </div>
+</div></div>
+
+<!-- 5 explain -->
+<div role="tabpanel" aria-labelledby="t5" hidden="until-found"><div class="case">
+  <div class="ask"><b>Ask</b><q>Why is this email on the privilege list, and can I defend that to opposing counsel?</q></div>
+  <div class="three">
+    <div class="col rag"><h4>RAG <span class="tag rag">words and meaning</span></h4>
+      <p class="gets">"Similarity 0.82 to your query."</p>
+      <p class="verdict bad">A score is not a reason. It cannot go in a privilege log.</p></div>
+    <div class="col kg"><h4>Knowledge graph <span class="tag kg">connections</span></h4>
+      <p class="gets">"jwatson@velaw.com EMAILED kenneth.lay@enron.com."</p>
+      <p class="verdict mid">A fact, but no statement of why that fact matters.</p></div>
+    <div class="col onto"><h4>Ontology pipeline <span class="tag onto">types and rules</span></h4>
+      <p class="gets">The rule, the facts it used, and where each fact came from.</p>
+      <p class="verdict good">Every conclusion can be traced and challenged.</p></div>
+  </div>
+  <div class="evidence">
+    <pre aria-label="Explanation trace for one message, illustrative"><span class="c"># the trace the pipeline will produce (illustrative)</span>
+<span class="k">PrivilegeCandidate</span>  "Term Sheet for Agreement"  (2000-09-06)
+  because  participant jwatson@velaw.com  is  <span class="k">Attorney</span>
+             because  velaw.com  is  <span class="k">LawFirm</span>   <span class="c">firm_registry, added by reviewer</span>
+  and      kenneth.lay@enron.com  is  <span class="k">Enron</span> person   <span class="c">domain enron.com</span>
+  and      message is not a <span class="k">Newsletter</span>        <span class="c">planned newsletter check</span>
+  sources  docs.messages id, header To/From      <span class="c">parsed by mailparse</span></pre>
+    <p class="why" style="align-self:center">In e-discovery the answer is only half the job; the other half is the defensible reason. Typed rules give a reason a lawyer can read, check and sign off.</p>
+  </div>
+</div></div>
+
+<!-- 6 RAG wins -->
+<div role="tabpanel" aria-labelledby="t6" hidden="until-found"><div class="case">
+  <div class="ask"><b>Ask</b><q>What did Skilling say about California price caps?</q></div>
+  <div class="three">
+    <div class="col rag"><h4>RAG <span class="tag rag">words and meaning</span></h4>
+      <p class="gets">Top passages about price caps, ranked by meaning.</p>
+      <p class="verdict good">Best tool for this: the answer is in the wording.</p></div>
+    <div class="col kg"><h4>Knowledge graph <span class="tag kg">connections</span></h4>
+      <p class="gets">Can list Skilling's messages, but "price caps" is not a node.</p>
+      <p class="verdict bad">Wrong tool: the content is in text, not structure.</p></div>
+    <div class="col onto"><h4>Ontology pipeline <span class="tag onto">types and rules</span></h4>
+      <p class="gets">Runs RAG, but only over messages where the one resolved Jeff Skilling is sender.</p>
+      <p class="verdict good">Same RAG ranking, minus the noise from other Skillings and mere mentions.</p></div>
+  </div>
+  <p class="why">This is the honest point to make in the room: the pipeline does not replace RAG. RAG still answers wording questions best. The ontology makes RAG search the right documents, and handles the questions RAG cannot.</p>
+</div></div>
+
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band board" aria-labelledby="mx-h">
+  <div class="wrap">
+    <h2 id="mx-h">What each approach can and cannot do</h2>
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="mx-cap">
+      <table><caption id="mx-cap">Capabilities, judged on e-discovery questions like the ones above</caption>
+        <thead><tr><th scope="col">Capability</th><th scope="col">RAG</th><th scope="col">Knowledge graph</th><th scope="col">Ontology pipeline</th></tr></thead>
+        <tbody id="matrix"></tbody></table>
+    </div>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="demo-h">
+  <div class="wrap">
+    <h2 id="demo-h">How to present it in 10 minutes</h2>
+    <div class="grid2">
+      <ol class="steps panel">
+        <li><b>Start where RAG wins (tab 6).</b> Ask the price-caps question in Search. It works. This earns trust before any criticism.</li>
+        <li><b>Ask the privilege question in Search (tab 1).</b> Show 167 hits, mostly newsletters, and that the Vinson &amp; Elkins term sheet is missing.</li>
+        <li><b>Answer it in the graph.</b> Expand velaw.com in the explorer. Point out that you had to know it was a law firm.</li>
+        <li><b>Show Jeff Skilling as eight nodes (tab 2)</b>, then the other Skillings (tab 3). Ask: which merge rule would you write?</li>
+        <li><b>Open the ontology view.</b> Show LawFirm, Attorney and the identity rule as data, not code.</li>
+        <li><b>Run the ontology answer and show its trace (tab 5).</b> Close on: same corpus, same database, a reason a lawyer can sign.</li>
+      </ol>
+      <div class="panel" style="display:grid;gap:12px;align-content:start">
+        <h3>Measure, do not just show</h3>
+        <p>Report these for each approach on the same questions:</p>
+        <ul style="margin:0;padding-left:18px;display:grid;gap:6px">
+          <li><b>Recall and precision</b> on privilege candidates, against TREC 2010 privilege labels</li>
+          <li><b>Identity accuracy</b>: correct merges and correct separations on a 50-person sample</li>
+          <li><b>Type error rate</b>: share of extracted entities with a wrong class</li>
+          <li><b>Explainability</b>: share of answers that carry a rule and a source</li>
+        </ul>
+        <p class="small">Only the counts on this page have been measured so far. The TREC scores still need the scoring script.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band board" aria-labelledby="lim-h">
+  <div class="wrap">
+    <h2 id="lim-h">What this costs, said plainly</h2>
+    <div class="grid2">
+      <div class="panel"><h3>Modelling takes work</h3><p style="margin-top:6px">Someone has to say that velaw.com is a law firm and what makes two addresses one person. That is hours per matter, done once and reused.</p></div>
+      <div class="panel"><h3>Rules can be wrong</h3><p style="margin-top:6px">The law-firm rule also catches Ken Lay's "Family dinner" thread, because a Bracewell &amp; Patterson address is on it. That is why its output is "candidate for review", never "privileged".</p></div>
+      <div class="panel"><h3>Not every question needs it</h3><p style="margin-top:6px">For "what did X say about Y", RAG alone is enough. The ontology earns its cost on identity, roles, rules and defensibility.</p></div>
+      <div class="panel"><h3>What the POC does today</h3><p style="margin-top:6px"><span class="state">Working:</span> RAG search, graph drill-down, ontology classes with live counts.<br><span class="state">To build:</span> the identity rule, LawFirm and Attorney rules, the explanation trace, and the scoring script.</p></div>
+    </div>
+    <footer>Ontology Pipeline POC. Counts from SQL over <code>docs.messages</code> and <code>docs.entities</code> for the four-mailbox Enron case, 30 Nov 2026. Rule snippets are illustrative syntax for planned features. Privilege labels for scoring: TREC 2010 Legal Track (trec.nist.gov/data/legal10.html).</footer>
+  </div>
+</section>
+</main>
+
+<script type="module">
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const bars = (el, rows, color) => { const max = Math.max(...rows.map((r) => r[1]));
+  $(el).innerHTML = rows.map(([l, v, c]) => `<div class="bar"><span>${l}</span><div class="tr"><div class="fl" style="width:${v / max * 100}%;background:${c || color}"></div></div><span class="n">${v}</span></div>`).join(""); };
+
+bars("#firms", [["velaw.com", 50], ["bracepatt.com", 32], ["lockeliddell.com", 30], ["bakerbotts.com", 28], ["fulbright.com", 21], ["weil.com", 12]], "var(--onto)");
+bars("#ner", [["Jeff Skilling (Person)", 131, "var(--kg)"], ["Jeffrey Skilling (Person)", 22, "var(--kg)"], ["JEFFREY K. SKILLING (Person)", 15, "var(--kg)"],
+  ["Skilling (Place)", 14, "var(--no)"], ["Skilling.doc (Organization)", 5, "var(--no)"], ["Jeff Skilling's (Person)", 5, "var(--kg)"], ["Jeff Skilling/Corp/Enron (Person)", 3, "var(--part)"]]);
+
+const addr = (el, rows, cls) => { $(el).innerHTML = rows.map(([a, n]) => `<span class="${cls}">${esc(a)}<b>${n.toLocaleString()}</b></span>`).join(""); };
+addr("#jeff", [["jeff.skilling@enron.com", 1556], ["jeff_skilling@enron.com", 9], ["jeffrey.skilling@enron.com", 3], ["skilling@enron.com", 2],
+  ["jeffrey.k.skilling@enron.com", 1], ["skillingj@enron.com", 1], ["jskilling@enron.com", 1], ["jeffrey_skilling@enron.com", 1]], "same");
+addr("#others", [["tskilling@tribune.com", 99], ["markskilling@hotmail.com", 84], ["kskilling@ehshouston.org", 10], ["ken.skilling@enron.com", 2],
+  ["mark.skilling@enron.com", 1], ["mark.skilling@mcdermott-mcd.com", 1]], "diff");
+
+const V = { y: ["y", "Yes"], p: ["p", "Partly"], n: ["n", "No"] };
+const M = [
+  ["Find a passage by wording or meaning", ["y", ""], ["n", "Text is not in the graph"], ["y", "Uses RAG for this"]],
+  ["Know who sent and received a message", ["n", "Sees mentions, not headers"], ["y", ""], ["y", ""]],
+  ["Multi-hop: who connects A to B", ["n", "Top-k passages only"], ["y", "Path queries"], ["y", "Paths limited to valid types"]],
+  ["Count and aggregate", ["n", "Cannot count beyond top-k"], ["y", ""], ["y", "Rolls up by class: all LawFirms"]],
+  ["One person, many addresses", ["n", ""], ["p", "Only with hand-written merges"], ["y", "Identity rules with aliases"]],
+  ["Same name, different people", ["n", "Blends them"], ["p", "Depends on merge strategy"], ["y", "Rules keep them apart"]],
+  ["Reject wrongly typed facts", ["n", "No types"], ["n", "Stores what it is given"], ["y", "Disjoint classes, checks on write"]],
+  ["Apply a rule: privilege, PEP, conflict", ["n", ""], ["p", "As ad hoc queries"], ["y", "Rules stored as data, reused"]],
+  ["Explain the answer with sources", ["n", "A similarity score"], ["p", "The edge, not the reason"], ["y", "Rule, facts and source per step"]],
+  ["Setup effort", ["y", "Lowest"], ["p", "Moderate"], ["p", "Highest: modelling per domain"]],
+];
+$("#matrix").innerHTML = M.map(([cap, ...cells]) => `<tr><th scope="row">${esc(cap)}</th>${cells.map(([k, note], i) =>
+  `<td data-l="${["RAG", "Knowledge graph", "Ontology pipeline"][i]}"><span class="v ${V[k][0]}">${V[k][1]}</span>${note ? `<span class="small">${esc(note)}</span>` : ""}</td>`).join("")}</tr>`).join("");
+
+/* tabs: focusgroup where supported, roving tabindex otherwise */
+const list = $("#tablist"), tabs = [...list.querySelectorAll("button")];
+const panels = tabs.map((t) => document.querySelector(`[aria-labelledby="${t.id}"]`));
+const native = Object.hasOwn(HTMLElement.prototype, "focusGroup");
+if (!native) { list.setAttribute("role", "tablist"); tabs.forEach((t) => t.setAttribute("role", "tab")); }
+function select(tab, focus) {
+  tabs.forEach((t, i) => { const on = t === tab;
+    t.setAttribute("aria-selected", on); t.toggleAttribute("focusgroupstart", on);
+    if (!native) t.tabIndex = on ? 0 : -1;
+    if (on) { panels[i].removeAttribute("hidden"); panels[i].tabIndex = 0; } else { panels[i].hidden = "until-found"; panels[i].removeAttribute("tabindex"); } });
+  tab.scrollIntoView({ block: "nearest", inline: "nearest", container: "nearest" });
+  if (focus) tab.focus();
+}
+tabs.forEach((t) => { t.addEventListener("click", () => select(t)); t.addEventListener("focus", () => { if (t.getAttribute("aria-selected") !== "true") select(t); }); });
+if (!native) list.addEventListener("keydown", (e) => { const i = tabs.indexOf(document.activeElement); if (i < 0) return;
+  const k = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key]; if (k === undefined) return;
+  e.preventDefault(); select(tabs[(k + tabs.length) % tabs.length], true); });
+panels.forEach((p, i) => p.addEventListener("beforematch", () => select(tabs[i])));
+select(tabs[0]);
+</script>
+</body>
+</html>

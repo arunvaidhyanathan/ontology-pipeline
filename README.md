@@ -8,6 +8,7 @@ Documentation (open in a browser, no server needed):
 - `docs/index.html`: what the POC does, screens, data model, how to run it
 - `docs/architecture.html`: architecture read from the code with graphify and codegraph (interactive graph in `docs/architecture/`)
 - `docs/developer-manifesto.html`: the rules this repo is built by, and a definition of done
+- `docs/why-ontology-pipeline.html`: RAG vs knowledge graph vs ontology pipeline, worked examples on the Enron case
 
 ## Layout
 
