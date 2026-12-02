@@ -420,7 +420,7 @@ const OSS = [
   ["Workflow", "Flowable 8 (first release on Spring Boot 4)", "Flowable 7.x does not start on Spring Boot 4"],
   ["Migrations", "Liquibase 5 official image + LPM PostgreSQL driver", "Flyway; Liquibase 5 no longer bundles drivers"],
   ["Entities", "spaCy en_core_web_sm locally; Gemini structured output optional", "LLM-only (cost and time on 10k+ messages)"],
-  ["UI pattern", "Semantica Explorer's drill-down pattern (hop focus, trail)", "Open Ontologies Studio, TrustGraph workbench"],
+  ["UI pattern", "Semantica Explorer's drill-down pattern (hop focus, trail)", "Open Ontologies Studio and other open-source graph workbenches"],
 ];
 $("#oss").innerHTML = OSS.map((r) => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join("");
 
